@@ -22,6 +22,7 @@ python -m jupyterlab
 - **01 — Veri inceleme.** Veri kalitesi, keşif grafikleri, PageValues incelemesi ve %60/%20/%20 stratified ayırma.
 - **02 — Modelleme.** Ön işleme pipeline'ı, beş model ailesinde hiperparametre karşılaştırması, PageValues ile ve olmadan doğrulama deneyi, 5 katlı CV ve final test raporu. Kaydedilmiş çıktılar defterde görülebilir. Model seçimi sırasında ayrılan test bölümünü final hücresine kadar kullanma.
 - **03 — Karar eşiği.** Çoğunluk sınıfı referansı, Random Forest ve iki XGBoost adayının iç içe doğrulaması, precision–recall eğrisi ve yanlış alarm karşılaştırması. Bu deney geliştirme verisinde yapıldı.
+- **04 — Birleşik model.** Altı yeni oturum özelliği, ayrı model karşılaştırmaları ve iç doğrulamada ağırlığı seçilen Random Forest–XGBoost birleşimi.
 - **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
@@ -61,3 +62,8 @@ Beş katlı çapraz doğrulamada ortalama F1 0,4091, ortalama ROC-AUC 0,7697. Ay
 - Ağırlıklı XGBoost, %65 recall hedefiyle ortalama %69,92 recall ve 2.523 yanlış alarm verdi. Daha fazla satın alma yakalanacaksa Random Forest ile bu aday arasındaki tercih yanlış alarm maliyetine bağlı.
 
 Demo, 02 numaralı defterde raporlanan Random Forest sürümünü kullanıyor. Yeni bir sürüm için bağımsız test skoru raporlamak üzere yeni, görülmemiş veri gerekir.
+
+
+### Birleşik model deneyi
+
+[Dördüncü defterde](notebooks/04_davranis_ve_birlesik_model.ipynb) toplam sayfa ve süre, ürün sayfası payı, ürün süresi payı ve sayfa başına süre gibi altı özellik değerlendirildi. Beş dış katın her birinde iç doğrulama, %75 Random Forest ve %25 XGBoost ağırlığını seçti. Birleşim geliştirme verisinde AP 0,3817, ROC-AUC 0,7770 ve F1 0,4252 verdi. Aynı deneydeki orijinal Random Forest'a göre 105 daha az yanlış alarm ve 10 daha fazla doğru satın alma tahmini elde edildi. Birleşik sürüm, yeni bağımsız veriyle doğrulanabilecek bir adaydır.

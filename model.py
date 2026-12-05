@@ -28,14 +28,14 @@ def load_development_data():
     return development[FEATURES], development["Revenue"].astype(int)
 
 
-def make_pipeline(classifier):
+def make_pipeline(classifier, extra_numeric=()):
     log_then_scale = Pipeline([
         ("log", FunctionTransformer(np.log1p)),
         ("scale", StandardScaler()),
     ])
     preprocess = ColumnTransformer([
         ("durations", log_then_scale, DURATIONS),
-        ("numeric", StandardScaler(), NUMERIC),
+        ("numeric", StandardScaler(), [*NUMERIC, *extra_numeric]),
         ("categories", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
     return Pipeline([
