@@ -21,10 +21,30 @@ python -m jupyterlab
 
 - **01 — Veri inceleme.** Veri kalitesi, keşif grafikleri, PageValues incelemesi ve %60/%20/%20 stratified ayırma.
 - **02 — Modelleme.** Ön işleme pipeline'ı, beş model ailesinde hiperparametre karşılaştırması, PageValues ile ve olmadan doğrulama deneyi, 5 katlı CV ve final test raporu. Kaydedilmiş çıktılar defterde görülebilir. Model seçimi sırasında ayrılan test bölümünü final hücresine kadar kullanma.
-- **Sonraki aşama.** Seçilen modeli kullanıcı arayüzüne bağlama, dağıtım ve sunum.
+- **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
 
 ## Veri kaynağı
 
 Sakar, C. ve Kastro, Y. (2018). [Online Shoppers Purchasing Intention Dataset](https://doi.org/10.24432/C5F88Q). UCI Machine Learning Repository. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Tahmin demosu
+
+Kurulumdan sonra proje klasöründe şu komutu çalıştır:
+
+```bash
+python -m streamlit run app.py
+```
+
+Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. İstersen oturum değerlerini değiştirip **Tahmini göster** düğmesine bas. Uygulama seçilen modelin sınıfını ve 0–1 aralığındaki satın alma sınıfı skorunu gösterir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
+
+Uygulama ilk açılışta `model.py` ile modelleme defterindeki Random Forest ayarlarını kullanarak aynı geliştirme bölümünde modeli eğitir. Streamlit modeli bellekte saklar ve sonraki tahminlerde yeniden kullanır. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
+
+### Final test özeti
+
+| Accuracy | Precision | Recall | Specificity | F1 | ROC-AUC |
+| --- | --- | --- | --- | --- | --- |
+| 0,6538 | 0,2785 | 0,7618 | 0,6338 | 0,4078 | 0,7770 |
+
+Beş katlı çapraz doğrulamada ortalama F1 0,4091, ortalama ROC-AUC 0,7697. Ayrıntılar, ROC eğrileri ve hata matrisi ikinci Jupyter defterinde.
