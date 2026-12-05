@@ -19,15 +19,16 @@ NUMERIC = ["Administrative", "Informational", "ProductRelated", "BounceRates", "
 FEATURES = NUMERIC + DURATIONS + CATEGORICAL
 
 
-def train_demo_model():
-    """Aynı %80 geliştirme bölümüyle seçilen pipeline'ı yeniden üret."""
+def load_development_data():
+    """İlk modelleme defterindeki %80 geliştirme bölümünü döndür."""
     data = pd.read_csv(DATA_PATH).drop_duplicates()
     development, _ = train_test_split(
         data, test_size=0.20, stratify=data["Revenue"], random_state=42,
     )
-    features = development[FEATURES]
-    target = development["Revenue"].astype(int)
+    return development[FEATURES], development["Revenue"].astype(int)
 
+
+def make_pipeline(classifier):
     log_then_scale = Pipeline([
         ("log", FunctionTransformer(np.log1p)),
         ("scale", StandardScaler()),
@@ -37,11 +38,21 @@ def train_demo_model():
         ("numeric", StandardScaler(), NUMERIC),
         ("categories", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
-    pipeline = Pipeline([
+    return Pipeline([
         ("preprocess", preprocess),
-        ("classifier", RandomForestClassifier(
-            n_estimators=150, max_depth=8, class_weight="balanced", random_state=42, n_jobs=2,
-        )),
+        ("classifier", classifier),
     ])
+
+
+def make_random_forest():
+    return RandomForestClassifier(
+        n_estimators=150, max_depth=8, class_weight="balanced", random_state=42, n_jobs=2,
+    )
+
+
+def train_demo_model():
+    """Aynı %80 geliştirme bölümüyle seçilen pipeline'ı yeniden üret."""
+    features, target = load_development_data()
+    pipeline = make_pipeline(make_random_forest())
     pipeline.fit(features, target)
     return pipeline, features

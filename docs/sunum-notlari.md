@@ -27,3 +27,10 @@ Testte 382 gerçek satın almanın 291'ini yakaladık ve 91'ini kaçırdık. Sat
 5. **Model ve final test sonuçları** bölümünü aç. Demo modelinin tahminini tek oturumda, defterdeki test skorlarını çok sayıda ayrılmış oturumda ölçtüğümüzü anlat.
 
 Kapanış cümlesi: “Bu demo oturum özetleriyle çalışıyor. Gerçek zamanlı kullanım için her özelliğin karar anında elde edilebildiğini de doğrulamamız gerekir.”
+
+
+## Ek soru · Skorları nasıl geliştirdiniz?
+
+“İlk modelin yanlış alarmlarını azaltmak için geliştirme verisinde iç içe çapraz doğrulamayla karar eşiğini araştırdık. Random Forest’ta recall hedefiyle 468 daha az yanlış alarm gördük ve bunun karşılığında 105 daha az satın alma yakaladık. Eşik, sınıfa karar verme noktasını değiştirdiği için ROC-AUC aynı kaldı. XGBoost’un ROC-AUC’si biraz daha yüksekti, ama bu fark tek başına model üstünlüğü göstermek için yeterli değil. Sonuçları üçüncü defterde geliştirme deneyi olarak raporladık.”
+
+Hoca accuracy’yi sorarsa çoğunluk sınıfı referansını göster. Geliştirme verisinde her oturuma «satın almaz» demek %84,37 accuracy sağlıyor ve hiçbir satın almayı yakalamıyor. Geliştirme katlarındaki sayıları modelleme defterindeki final test sayılarından ayrı anlat.
