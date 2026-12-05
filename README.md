@@ -23,6 +23,7 @@ python -m jupyterlab
 - **02 — Modelleme.** Ön işleme pipeline'ı, beş model ailesinde hiperparametre karşılaştırması, PageValues ile ve olmadan doğrulama deneyi, 5 katlı CV ve final test raporu. Kaydedilmiş çıktılar defterde görülebilir. Model seçimi sırasında ayrılan test bölümünü final hücresine kadar kullanma.
 - **03 — Karar eşiği.** Çoğunluk sınıfı referansı, Random Forest ve iki XGBoost adayının iç içe doğrulaması, precision–recall eğrisi ve yanlış alarm karşılaştırması. Bu deney geliştirme verisinde yapıldı.
 - **04 — Birleşik model.** Altı yeni oturum özelliği, ayrı model karşılaştırmaları ve iç doğrulamada ağırlığı seçilen Random Forest–XGBoost birleşimi.
+- **05 — CatBoost.** Kategorik alanları doğrudan kullanan CatBoost, 4 ve 6 derinlik adayları ve iç doğrulamada erken durdurma. 04 numaralı defterle aynı dış katlarda ROC-AUC ve AP karşılaştırılır.
 - **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
@@ -67,3 +68,8 @@ Demo, 02 numaralı defterde raporlanan Random Forest sürümünü kullanıyor. Y
 ### Birleşik model deneyi
 
 [Dördüncü defterde](notebooks/04_davranis_ve_birlesik_model.ipynb) toplam sayfa ve süre, ürün sayfası payı, ürün süresi payı ve sayfa başına süre gibi altı özellik değerlendirildi. Beş dış katın her birinde iç doğrulama, %75 Random Forest ve %25 XGBoost ağırlığını seçti. Birleşim geliştirme verisinde AP 0,3817, ROC-AUC 0,7770 ve F1 0,4252 verdi. Aynı deneydeki orijinal Random Forest'a göre 105 daha az yanlış alarm ve 10 daha fazla doğru satın alma tahmini elde edildi. Birleşik sürüm, yeni bağımsız veriyle doğrulanabilecek bir adaydır.
+
+
+### CatBoost deneyi
+
+[Beşinci defterde](notebooks/05_catboost_asiri_ogrenme.ipynb) CatBoost'un ROC-AUC ortalaması **0,7783**, AP ortalaması **0,3768** oldu. Aynı dış katlarda RF–XGBoost birleşiminin değerleri sırasıyla **0,7770** ve **0,3817**. CatBoost'un eğitim içi ROC-AUC ortalaması yaklaşık **0,8542** olsa da dış katlarda 0,85 hedefine ulaşılmadı. Önceki final test kullanılmadı ve demo modelinin seçimi bu deneyle değiştirilmedi.
