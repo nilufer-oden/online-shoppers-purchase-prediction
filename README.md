@@ -7,7 +7,7 @@ Bu BİL4011 final projesinin amacı, bir e-ticaret oturumunun satın almayla bit
 ## Başlangıç
 
 1. Proje klasörünü aç. Terminalde aşağıdaki komutları sırayla çalıştır.
-2. JupyterLab'da `notebooks/` klasöründeki beş defteri numara sırasıyla aç. Her defter kendi veri bölümlerini oluşturur.
+2. JupyterLab'da `notebooks/` klasöründeki altı defteri numara sırasıyla aç. Her defter kendi veri bölümlerini oluşturur.
 3. Hücreleri yukarıdan aşağıya çalıştır. Koddan önceki kısa açıklamalar her adımın ne yaptığını anlatır.
 
 ```bash
@@ -26,6 +26,7 @@ python -m jupyterlab
 - **03 — Karar eşiği.** Çoğunluk sınıfı referansı, Random Forest ve iki XGBoost adayının iç içe doğrulaması, precision–recall eğrisi ve yanlış alarm karşılaştırması. Bu deney geliştirme verisinde yapıldı.
 - **04 — Birleşik model.** Altı yeni oturum özelliği, ayrı model karşılaştırmaları ve iç doğrulamada ağırlığı seçilen Random Forest–XGBoost birleşimi.
 - **05 — CatBoost.** Kategorik alanları doğrudan kullanan CatBoost, 4 ve 6 derinlik adayları ve iç doğrulamada erken durdurma. 04 numaralı defterle aynı dış katlarda ROC-AUC ve AP karşılaştırılır.
+- **06 — İleri modeller.** Erken durdurmalı MLP ve düzenlileştirilmiş XGBoost; KMeans uzaklıklarının sınıflandırmaya katkısı.
 - **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
@@ -87,6 +88,10 @@ Demo, 02 numaralı defterde raporlanan Random Forest sürümünü kullanıyor. Y
 ### CatBoost deneyi
 
 [Beşinci defterde](notebooks/05_catboost_asiri_ogrenme.ipynb) CatBoost'un ROC-AUC ortalaması **0,7783**, AP ortalaması **0,3768** oldu. Aynı dış katlarda RF–XGBoost birleşiminin değerleri sırasıyla **0,7770** ve **0,3817**. CatBoost'un eğitim içi ROC-AUC ortalaması yaklaşık **0,8542** olsa da dış katlarda 0,85 hedefine ulaşılmadı. Önceki final test kullanılmadı ve demo modelinin seçimi bu deneyle değiştirilmedi.
+
+### Erken durdurmalı sınıflandırma ve kümeleme
+
+[Altıncı defterde](notebooks/06_ileri_modeller_ve_kumeleme.ipynb) MLP, düzenlileştirilmiş XGBoost ve KMeans uzaklıkları eklenen XGBoost aynı beş dış katta karşılaştırıldı. Erken durdurma iç ROC-AUC'ye göre çalıştı ve 45 iç eğitimin 44'ü tur sınırından önce sona erdi. Dış ROC-AUC/AP sırasıyla MLP için 0,7634/0,3648, XGBoost için 0,7758/0,3731 ve KMeans + XGBoost için 0,7718/0,3642 oldu. KMeans özelliği bu deneyde iki sıralama metriğini de düşürdü. Önceki birleşim 0,7770 ROC-AUC ve 0,3817 AP ile önerilen aday olarak kaldı.
 
 ### Model seçimi ve gerekçesi
 
