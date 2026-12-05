@@ -2,10 +2,12 @@
 
 Bu BİL4011 final projesinin amacı, bir e-ticaret oturumunun satın almayla bitip bitmediğini tahmin etmek. Hedef sütun `Revenue`.
 
+[Deney sonuçları ve model seçimi](#deney-raporu) · [Sunum notları](docs/sunum-notlari.md)
+
 ## Başlangıç
 
 1. Proje klasörünü aç. Terminalde aşağıdaki komutları sırayla çalıştır.
-2. JupyterLab'da önce `notebooks/01_veri_inceleme.ipynb`, ardından `notebooks/02_modelleme.ipynb` ve `notebooks/03_esik_ve_model_dogrulama.ipynb` defterlerini aç. Her defter aynı veri bölümlerini kendisi oluşturur.
+2. JupyterLab'da `notebooks/` klasöründeki beş defteri numara sırasıyla aç. Her defter kendi veri bölümlerini oluşturur.
 3. Hücreleri yukarıdan aşağıya çalıştır. Koddan önceki kısa açıklamalar her adımın ne yaptığını anlatır.
 
 ```bash
@@ -44,13 +46,25 @@ Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. İsters
 
 Uygulama ilk açılışta `model.py` ile modelleme defterindeki Random Forest ayarlarını kullanarak aynı geliştirme bölümünde modeli eğitir. Streamlit modeli bellekte saklar ve sonraki tahminlerde yeniden kullanır. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
 
-### Final test özeti
+## Deney raporu
+
+### Veri ve değerlendirme yöntemi
+
+Ham veri 12.330 oturum içeriyordu ve satın alma oranı %15,47 idi. Eksik değer bulunmadı. Tüm sütunları aynı olan 125 satır çıkarıldıktan sonra sınıf oranlarını koruyan iki bölmeyle 7.323 eğitim, 2.441 doğrulama ve 2.441 test oturumu oluşturduk. Eğitimde öğrenilen kodlama ve ölçekleme adımları pipeline içinde tutuldu. İlk model seçiminde satın alma sınıfı için F1 kullandık. Sonraki deneyleri 9.764 geliştirme oturumunda yürüttük.
+
+### İlk model karşılaştırması ve final test
+
+[İkinci defterde](notebooks/02_modelleme.ipynb) Lojistik Regresyon, KNN, SVM, Random Forest ve XGBoost için 17 ayarı doğrulama verisinde karşılaştırdık. Derinliği 8 ve sınıf ağırlığı dengeli olan Random Forest en yüksek doğrulama F1'ını verdi (0,4193). SVM 0,4187 ile yakındı.
+
+Aynı Random Forest ayarına `PageValues` eklenince doğrulama F1'ı 0,4193’ten 0,6176’ya, ROC-AUC 0,7678’den 0,9017’ye çıktı. Değerin tahmin anında hangi işlemlerden hesaplandığı doğrulanamadığı için final modelinde bu alanı kullanmadık.
+
+Random Forest'ı 9.764 geliştirme oturumunda yeniden eğittik ve ayrılan 2.441 test oturumunda bir kez değerlendirdik.
 
 | Accuracy | Precision | Recall | Specificity | F1 | ROC-AUC |
 | --- | --- | --- | --- | --- | --- |
 | 0,6538 | 0,2785 | 0,7618 | 0,6338 | 0,4078 | 0,7770 |
 
-Beş katlı çapraz doğrulamada ortalama F1 0,4091, ortalama ROC-AUC 0,7697. Ayrıntılar, ROC eğrileri ve hata matrisi ikinci Jupyter defterinde.
+Model 382 satın almanın 291’ini yakaladı ve 754 yanlış alarm verdi. Geliştirme verisindeki beş katlı çapraz doğrulamada ortalama F1 0,4091 ve ROC-AUC 0,7697 idi. Ayrıntılar, ROC eğrileri ve hata matrisi ikinci defterde.
 
 
 ### Karar eşiği deneyi
@@ -73,3 +87,9 @@ Demo, 02 numaralı defterde raporlanan Random Forest sürümünü kullanıyor. Y
 ### CatBoost deneyi
 
 [Beşinci defterde](notebooks/05_catboost_asiri_ogrenme.ipynb) CatBoost'un ROC-AUC ortalaması **0,7783**, AP ortalaması **0,3768** oldu. Aynı dış katlarda RF–XGBoost birleşiminin değerleri sırasıyla **0,7770** ve **0,3817**. CatBoost'un eğitim içi ROC-AUC ortalaması yaklaşık **0,8542** olsa da dış katlarda 0,85 hedefine ulaşılmadı. Önceki final test kullanılmadı ve demo modelinin seçimi bu deneyle değiştirilmedi.
+
+### Model seçimi ve gerekçesi
+
+**Sonraki doğrulama için önerilen aday, altı yeni oturum özelliğini kullanan %75 Random Forest + %25 XGBoost birleşimidir.** Dördüncü defterde, aynı eşik seçme kuralıyla ölçülen temel Random Forest'a göre AP **0,3707’den 0,3817’ye**, ROC-AUC **0,7697’den 0,7770’ye** ve F1 **0,4127’den 0,4252’ye** çıktı. Birleşim aynı 9.764 oturumda 105 daha az yanlış alarm verirken 10 daha fazla satın almayı yakaladı. CatBoost'un ROC-AUC avantajı 0,0013 oldu ve AP'si daha düşüktü. Satın almaların seyrek olduğu bu veri setinde, iki sıralama metriği ve hata adetleri birlikte değerlendirildiğinde birleşim daha dengeli bir aday.
+
+Bu kazançlar küçük ve daha önceki model deneylerinde de kullanılan geliştirme verisinde ölçüldü. **Sunumun ayrılmış final test sonucu ve çalışan demo, test edilmiş Random Forest sürümüne aittir.** Birleşik adayın bağımsız performansı için model ve eşik sabitlenip yeni oturumlarda değerlendirilmelidir.

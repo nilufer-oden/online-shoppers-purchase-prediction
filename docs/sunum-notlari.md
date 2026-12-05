@@ -34,3 +34,9 @@ Kapanış cümlesi: “Bu demo oturum özetleriyle çalışıyor. Gerçek zamanl
 “İlk modelin yanlış alarmlarını azaltmak için geliştirme verisinde iç içe çapraz doğrulamayla karar eşiğini araştırdık. Random Forest’ta recall hedefiyle 468 daha az yanlış alarm gördük ve bunun karşılığında 105 daha az satın alma yakaladık. Eşik, sınıfa karar verme noktasını değiştirdiği için ROC-AUC aynı kaldı. XGBoost’un ROC-AUC’si biraz daha yüksekti, ama bu fark tek başına model üstünlüğü göstermek için yeterli değil. Sonuçları üçüncü defterde geliştirme deneyi olarak raporladık.”
 
 Hoca accuracy’yi sorarsa çoğunluk sınıfı referansını göster. Geliştirme verisinde her oturuma «satın almaz» demek %84,37 accuracy sağlıyor ve hiçbir satın almayı yakalamıyor. Geliştirme katlarındaki sayıları modelleme defterindeki final test sayılarından ayrı anlat.
+
+## Ek soru · Sonraki sürüm için hangi modeli seçtiniz?
+
+“İlk Random Forest, ayrılmış final testte ölçtüğümüz ve demoda kullandığımız model. Bir sonraki doğrulama için %75 Random Forest ve %25 XGBoost birleşimini seçtik. Aynı geliştirme oturumlarında temel Random Forest'a göre 105 daha az yanlış alarm verdi ve 10 daha fazla satın almayı yakaladı. CatBoost'un ROC-AUC'si 0,0013 daha yüksek çıktı, fakat birleşimin Average Precision'ı daha iyi. 0,85 dış doğrulama hedefine ulaşmadık.”
+
+[Deneylerin tamamı ve seçim gerekçesi](../README.md#deney-raporu)
