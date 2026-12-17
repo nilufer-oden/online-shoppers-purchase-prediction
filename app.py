@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from model import SELECTED_FEATURES, train_demo_model
+from model import SELECTED_FEATURES, load_demo_model, load_development_data
 
 MONTHS = {
     "Jan": "Ocak", "Feb": "Şubat", "Mar": "Mart", "Apr": "Nisan", "May": "Mayıs",
@@ -15,7 +15,8 @@ VISITORS = {"New_Visitor": "Yeni ziyaretçi", "Returning_Visitor": "Geri dönen"
 
 @st.cache_resource
 def load_demo():
-    model, features = train_demo_model()
+    model, source = load_demo_model()
+    features = load_development_data()[0][SELECTED_FEATURES]
     labels = model.predict(features)
     examples = {
         "Örnek A": features.iloc[(labels == 0).nonzero()[0][0]].to_dict(),
@@ -24,13 +25,13 @@ def load_demo():
     choices = {"TrafficType": sorted(features["TrafficType"].unique().tolist())}
     choices["Month"] = [month for month in MONTHS if month in set(features["Month"])]
     choices["VisitorType"] = sorted(features["VisitorType"].unique().tolist())
-    return model, examples, choices
+    return model, source, examples, choices
 
 
 st.set_page_config(page_title="Satın Alma Niyeti", page_icon="🛒", layout="wide")
 st.title("Satın alma niyeti")
 st.write("Bir e-ticaret oturumunun özetini girerek modelin hangi sınıfı tahmin ettiğini gör.")
-model, examples, choices = load_demo()
+model, source, examples, choices = load_demo()
 
 example = st.radio("Doldurulmuş oturum örneği", list(examples), horizontal=True)
 defaults = examples[example]
@@ -111,3 +112,7 @@ with st.expander("Model ve final test sonuçları"):
     auc.metric("ROC-AUC", "0,778")
     recall.metric("Recall", "%76,7")
     st.caption("Kaynak 07_ozellik_onemi_ve_sade_model.ipynb defterindeki 2.441 oturumlu ayrılmış final test.")
+    if source == "dosya":
+        st.caption("Model models/demo_model.joblib dosyasından yüklendi.")
+    else:
+        st.caption("Kayıtlı model bulunamadı ya da scikit-learn sürümü farklı. Model açılışta yeniden eğitildi.")

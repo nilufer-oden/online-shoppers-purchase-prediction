@@ -46,7 +46,13 @@ python -m streamlit run app.py
 
 Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. İstersen oturum değerlerini değiştirip **Tahmini göster** düğmesine bas. Uygulama seçilen modelin sınıfını ve 0–1 aralığındaki satın alma sınıfı skorunu gösterir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
 
-Uygulama ilk açılışta `model.py` ile 07 numaralı defterde seçilen 12 özellikli Random Forest'ı aynı geliştirme bölümünde eğitir. Streamlit modeli bellekte saklar ve sonraki tahminlerde yeniden kullanır. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
+Uygulama 07 numaralı defterde seçilen 12 özellikli Random Forest'ı `models/demo_model.joblib` dosyasından yükler. Dosya ön işleme adımlarını ve modeli tek bir pipeline olarak içerir. Dosya yoksa ya da kurulu scikit-learn sürümü dosyayı kaydeden sürümden farklıysa, uygulama modeli açılışta aynı geliştirme bölümünde yeniden eğitir. Modeli yeniden kaydetmek için proje klasöründe şunu çalıştır:
+
+```bash
+python model.py
+```
+
+Kayıtlı pickle dosyaları yalnızca aynı scikit-learn sürümüyle güvenilir biçimde açılır. Bu yüzden `requirements.txt` scikit-learn sürümünü sabitler. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
 
 ## Deney raporu
 

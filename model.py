@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
+import joblib
 import numpy as np
+import sklearn
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
@@ -10,7 +12,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
-DATA_PATH = Path(__file__).resolve().parent / "data/raw/online_shoppers_intention.csv"
+PROJECT = Path(__file__).resolve().parent
+DATA_PATH = PROJECT / "data/raw/online_shoppers_intention.csv"
+MODEL_PATH = PROJECT / "models/demo_model.joblib"
 CATEGORICAL = [
     "Month", "VisitorType", "Weekend", "OperatingSystems", "Browser", "Region", "TrafficType",
 ]
@@ -64,3 +68,34 @@ def train_demo_model():
     pipeline = make_pipeline(make_random_forest(), categorical=SELECTED_CATEGORICAL)
     pipeline.fit(features, target)
     return pipeline, features
+
+
+def save_demo_model(path=MODEL_PATH):
+    """Demo modelini eğit ve ön işlemeyle birlikte tek bir joblib dosyasına kaydet."""
+    pipeline, _ = train_demo_model()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump({
+        "model": pipeline,
+        "features": SELECTED_FEATURES,
+        "sklearn_version": sklearn.__version__,
+    }, path, compress=3)
+    return path
+
+
+def load_demo_model(path=MODEL_PATH):
+    """Kayıtlı pipeline'ı yükle. Dosya yoksa ya da scikit-learn sürümü farklıysa yeniden eğit.
+
+    İkinci değer modelin nereden geldiğini söyler: "dosya" veya "yeniden eğitildi".
+    """
+    if path.is_file():
+        bundle = joblib.load(path)
+        if (bundle.get("sklearn_version") == sklearn.__version__
+                and bundle.get("features") == SELECTED_FEATURES):
+            return bundle["model"], "dosya"
+    pipeline, _ = train_demo_model()
+    return pipeline, "yeniden eğitildi"
+
+
+if __name__ == "__main__":
+    saved = save_demo_model()
+    print(f"Model kaydedildi: {saved.relative_to(PROJECT)} (scikit-learn {sklearn.__version__})")
