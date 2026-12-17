@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from model import FEATURES, train_demo_model
+from model import SELECTED_FEATURES, train_demo_model
 
 MONTHS = {
     "Jan": "Ocak", "Feb": "Şubat", "Mar": "Mart", "Apr": "Nisan", "May": "Mayıs",
@@ -21,10 +21,7 @@ def load_demo():
         "Örnek A": features.iloc[(labels == 0).nonzero()[0][0]].to_dict(),
         "Örnek B": features.iloc[(labels == 1).nonzero()[0][0]].to_dict(),
     }
-    choices = {
-        name: sorted(features[name].unique().tolist())
-        for name in ["OperatingSystems", "Browser", "Region", "TrafficType"]
-    }
+    choices = {"TrafficType": sorted(features["TrafficType"].unique().tolist())}
     choices["Month"] = [month for month in MONTHS if month in set(features["Month"])]
     choices["VisitorType"] = sorted(features["VisitorType"].unique().tolist())
     return model, examples, choices
@@ -80,9 +77,6 @@ with st.form(key=f"session_{example}"):
         for name, label, labels in [
             ("Month", "Ay", MONTHS),
             ("VisitorType", "Ziyaretçi türü", VISITORS),
-            ("OperatingSystems", "İşletim sistemi kodu", {}),
-            ("Browser", "Tarayıcı kodu", {}),
-            ("Region", "Bölge kodu", {}),
             ("TrafficType", "Trafik türü kodu", {}),
         ]:
             categories[name] = st.selectbox(
@@ -90,17 +84,14 @@ with st.form(key=f"session_{example}"):
                 format_func=lambda option, labels=labels: labels.get(option, str(option)),
                 key=f"{example}_{name}",
             )
-        weekend = st.checkbox(
-            "Hafta sonu", value=bool(defaults["Weekend"]), key=f"{example}_weekend",
-        )
     submitted = st.form_submit_button("Tahmini göster", type="primary")
 
 if submitted:
     row = pd.DataFrame([{
         **counts, **durations, **categories,
         "BounceRates": bounce / 100, "ExitRates": exit_rate / 100,
-        "SpecialDay": special_day, "Weekend": weekend,
-    }], columns=FEATURES)
+        "SpecialDay": special_day,
+    }], columns=SELECTED_FEATURES)
     prediction = int(model.predict(row)[0])
     score = model.predict_proba(row)[0, 1]
     result = "Satın alır" if prediction == 1 else "Satın almaz"
@@ -111,11 +102,12 @@ if submitted:
 
 with st.expander("Model ve final test sonuçları"):
     st.write(
-        "Sınıf ağırlıkları dengelenmiş Random Forest. "
+        "Sınıf ağırlıkları dengelenmiş Random Forest, 12 özellik. "
+        "İşletim sistemi, tarayıcı, bölge ve hafta sonu bilgisi modele katkı sağlamadığı için çıkarıldı. "
         "PageValues, tahmin anında hesaplanabilirliği belirsiz olduğu için kullanılmıyor."
     )
     f1, auc, recall = st.columns(3)
-    f1.metric("F1", "0,408")
-    auc.metric("ROC-AUC", "0,777")
-    recall.metric("Recall", "%76,2")
-    st.caption("Kaynak 02_modelleme.ipynb defterindeki 2.441 oturumlu ayrılmış final test.")
+    f1.metric("F1", "0,411")
+    auc.metric("ROC-AUC", "0,778")
+    recall.metric("Recall", "%76,7")
+    st.caption("Kaynak 07_ozellik_onemi_ve_sade_model.ipynb defterindeki 2.441 oturumlu ayrılmış final test.")

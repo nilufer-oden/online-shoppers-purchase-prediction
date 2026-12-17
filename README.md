@@ -7,12 +7,12 @@ Bu BİL4011 final projesinin amacı, bir e-ticaret oturumunun satın almayla bit
 ## Başlangıç
 
 1. Proje klasörünü aç. Terminalde aşağıdaki komutları sırayla çalıştır.
-2. JupyterLab'da `notebooks/` klasöründeki altı defteri numara sırasıyla aç. Her defter kendi veri bölümlerini oluşturur.
+2. JupyterLab'da `notebooks/` klasöründeki yedi defteri numara sırasıyla aç. Her defter kendi veri bölümlerini oluşturur.
 3. Hücreleri yukarıdan aşağıya çalıştır. Koddan önceki kısa açıklamalar her adımın ne yaptığını anlatır.
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 python -m jupyterlab
 ```
@@ -27,6 +27,7 @@ python -m jupyterlab
 - **04 — Birleşik model.** Altı yeni oturum özelliği, ayrı model karşılaştırmaları ve iç doğrulamada ağırlığı seçilen Random Forest–XGBoost birleşimi.
 - **05 — CatBoost.** Kategorik alanları doğrudan kullanan CatBoost, 4 ve 6 derinlik adayları ve iç doğrulamada erken durdurma. 04 numaralı defterle aynı dış katlarda ROC-AUC ve AP karşılaştırılır.
 - **06 — İleri modeller.** Erken durdurmalı MLP ve düzenlileştirilmiş XGBoost; KMeans uzaklıklarının sınıflandırmaya katkısı.
+- **07 — Özellik önemi.** Permutation importance, korelasyon kontrolü, sade özellik setlerinin karşılaştırılması ve seçilen 12 özellikli modelin final testi.
 - **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
@@ -45,7 +46,7 @@ python -m streamlit run app.py
 
 Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. İstersen oturum değerlerini değiştirip **Tahmini göster** düğmesine bas. Uygulama seçilen modelin sınıfını ve 0–1 aralığındaki satın alma sınıfı skorunu gösterir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
 
-Uygulama ilk açılışta `model.py` ile modelleme defterindeki Random Forest ayarlarını kullanarak aynı geliştirme bölümünde modeli eğitir. Streamlit modeli bellekte saklar ve sonraki tahminlerde yeniden kullanır. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
+Uygulama ilk açılışta `model.py` ile 07 numaralı defterde seçilen 12 özellikli Random Forest'ı aynı geliştirme bölümünde eğitir. Streamlit modeli bellekte saklar ve sonraki tahminlerde yeniden kullanır. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
 
 ## Deney raporu
 
@@ -77,7 +78,7 @@ Model 382 satın almanın 291’ini yakaladı ve 754 yanlış alarm verdi. Geli�
 - Ağırlıksız XGBoost, F1 için seçilen eşiklerde en yüksek ortalama F1’i elde etti (0,4193). Recall %62,71 oldu. ROC-AUC farkı küçüktü (XGBoost 0,7723, Random Forest 0,7697).
 - Ağırlıklı XGBoost, %65 recall hedefiyle ortalama %69,92 recall ve 2.523 yanlış alarm verdi. Daha fazla satın alma yakalanacaksa Random Forest ile bu aday arasındaki tercih yanlış alarm maliyetine bağlı.
 
-Demo, 02 numaralı defterde raporlanan Random Forest sürümünü kullanıyor. Yeni bir sürüm için bağımsız test skoru raporlamak üzere yeni, görülmemiş veri gerekir.
+Eşik deneyleri demoya taşınmadı. Yeni bir sürüm için bağımsız test skoru raporlamak üzere yeni, görülmemiş veri gerekir.
 
 
 ### Birleşik model deneyi
@@ -93,8 +94,23 @@ Demo, 02 numaralı defterde raporlanan Random Forest sürümünü kullanıyor. Y
 
 [Altıncı defterde](notebooks/06_ileri_modeller_ve_kumeleme.ipynb) MLP, düzenlileştirilmiş XGBoost ve KMeans uzaklıkları eklenen XGBoost aynı beş dış katta karşılaştırıldı. Erken durdurma iç ROC-AUC'ye göre çalıştı ve 45 iç eğitimin 44'ü tur sınırından önce sona erdi. Dış ROC-AUC/AP sırasıyla MLP için 0,7634/0,3648, XGBoost için 0,7758/0,3731 ve KMeans + XGBoost için 0,7718/0,3642 oldu. KMeans özelliği bu deneyde iki sıralama metriğini de düşürdü. Önceki birleşim 0,7770 ROC-AUC ve 0,3817 AP ile önerilen aday olarak kaldı.
 
+### Özellik önemi ve sade model
+
+[Yedinci defterde](notebooks/07_ozellik_onemi_ve_sade_model.ipynb) Random Forest için permutation importance beş katta ölçüldü. En önemli özellikler `ExitRates`, `ProductRelated_Duration` ve `Month` oldu. `Browser`, `Region`, `Informational_Duration`, `Informational` ve `Weekend` karıştırıldığında ROC-AUC neredeyse değişmedi. `BounceRates`–`ExitRates` korelasyonu 0,90 çıktı.
+
+Aynı beş katta dört özellik seti karşılaştırıldı:
+
+| Özellik seti | Sayı | F1 | ROC-AUC | AP |
+| --- | --- | --- | --- | --- |
+| Tümü | 16 | 0,4100 | 0,7697 | 0,3707 |
+| Teknik kodlar çıkarıldı | 13 | 0,4149 | 0,7744 | 0,3756 |
+| **Seçilen set** | **12** | **0,4116** | **0,7737** | **0,3728** |
+| En sade | 10 | 0,4105 | 0,7729 | 0,3711 |
+
+`OperatingSystems`, `Browser`, `Region` ve `Weekend` çıkarıldı. Farklar katlar arası standart sapmadan küçük, yani sade model aynı başarıyı daha az özellikle veriyor. Seçim test görülmeden yapıldı. Seçilen model ayrılan testte F1 0,4109, ROC-AUC 0,7777 ve recall %76,70 verdi; 382 satın almanın 293'ünü yakaladı ve 751 yanlış alarm üretti. Test bölümü artık iki model için kullanıldığından küçük farkları kesin üstünlük olarak yorumlamıyoruz.
+
 ### Model seçimi ve gerekçesi
 
 **Sonraki doğrulama için önerilen aday, altı yeni oturum özelliğini kullanan %75 Random Forest + %25 XGBoost birleşimidir.** Dördüncü defterde, aynı eşik seçme kuralıyla ölçülen temel Random Forest'a göre AP **0,3707’den 0,3817’ye**, ROC-AUC **0,7697’den 0,7770’ye** ve F1 **0,4127’den 0,4252’ye** çıktı. Birleşim aynı 9.764 oturumda 105 daha az yanlış alarm verirken 10 daha fazla satın almayı yakaladı. CatBoost'un ROC-AUC avantajı 0,0013 oldu ve AP'si daha düşüktü. Satın almaların seyrek olduğu bu veri setinde, iki sıralama metriği ve hata adetleri birlikte değerlendirildiğinde birleşim daha dengeli bir aday.
 
-Bu kazançlar küçük ve daha önceki model deneylerinde de kullanılan geliştirme verisinde ölçüldü. **Sunumun ayrılmış final test sonucu ve çalışan demo, test edilmiş Random Forest sürümüne aittir.** Birleşik adayın bağımsız performansı için model ve eşik sabitlenip yeni oturumlarda değerlendirilmelidir.
+Bu kazançlar küçük ve daha önceki model deneylerinde de kullanılan geliştirme verisinde ölçüldü. **Çalışan demo, 07 numaralı defterde seçilen 12 özellikli Random Forest'ı kullanır. 16 özellikli sürümün final testi 02 numaralı defterde, 12 özellikli sürümünki 07 numaralı defterdedir.** Birleşik adayın bağımsız performansı için model ve eşik sabitlenip yeni oturumlarda değerlendirilmelidir.
