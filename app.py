@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from model import SELECTED_FEATURES, load_demo_model, load_development_data
+from model import SELECTED_FEATURES, load_demo_model, load_metrics, load_splits
 
 MONTHS = {
     "Jan": "Ocak", "Feb": "Şubat", "Mar": "Mart", "Apr": "Nisan", "May": "Mayıs",
@@ -11,108 +11,144 @@ MONTHS = {
     "Oct": "Ekim", "Nov": "Kasım", "Dec": "Aralık",
 }
 VISITORS = {"New_Visitor": "Yeni ziyaretçi", "Returning_Visitor": "Geri dönen", "Other": "Diğer"}
+PAGES = [
+    ("Administrative", "Yönetim (hesap, üyelik)"),
+    ("Informational", "Bilgi (kargo, iade, hakkımızda)"),
+    ("ProductRelated", "Ürün"),
+]
+
+
+def percent(value):
+    return f"%{100 * value:.1f}".replace(".", ",")
 
 
 @st.cache_resource
 def load_demo():
-    model, source = load_demo_model()
-    features = load_development_data()[0][SELECTED_FEATURES]
-    labels = model.predict(features)
+    model, threshold, source = load_demo_model()
+    metrics = load_metrics()["ana_model"]
+    _, test = load_splits()
+    features = test[SELECTED_FEATURES]
+    scores = model.predict_proba(features)[:, 1]
+    # Örnekler modelin eğitimde görmediği test verisinden seçilir.
     examples = {
-        "Örnek A": features.iloc[(labels == 0).nonzero()[0][0]].to_dict(),
-        "Örnek B": features.iloc[(labels == 1).nonzero()[0][0]].to_dict(),
+        "Örnek A · düşük ihtimal": features.iloc[abs(scores - pd.Series(scores).quantile(0.25)).argmin()].to_dict(),
+        "Örnek B · yüksek ihtimal": features.iloc[scores.argmax()].to_dict(),
     }
-    choices = {"TrafficType": sorted(features["TrafficType"].unique().tolist())}
-    choices["Month"] = [month for month in MONTHS if month in set(features["Month"])]
-    choices["VisitorType"] = sorted(features["VisitorType"].unique().tolist())
-    return model, source, examples, choices
+    choices = {
+        "TrafficType": sorted(features["TrafficType"].unique().tolist()),
+        "Month": [month for month in MONTHS if month in set(features["Month"])],
+        "VisitorType": sorted(features["VisitorType"].unique().tolist()),
+    }
+    return model, threshold, source, metrics, examples, choices
 
 
 st.set_page_config(page_title="Satın Alma Niyeti", page_icon="🛒", layout="wide")
 st.title("Satın alma niyeti")
-st.write("Bir e-ticaret oturumunun özetini girerek modelin hangi sınıfı tahmin ettiğini gör.")
-model, source, examples, choices = load_demo()
+st.write("Bir e-ticaret ziyaretinin özetini gir, modelin bu ziyaretin satın almayla bitme ihtimalini nasıl gördüğünü incele.")
+model, threshold, source, metrics, examples, choices = load_demo()
 
-example = st.radio("Doldurulmuş oturum örneği", list(examples), horizontal=True)
+example = st.radio("Doldurulmuş ziyaret örneği", list(examples), horizontal=True)
 defaults = examples[example]
-st.caption("Örnekler geliştirme verisinden seçildi. Alanları değiştirip kendi oturumunu deneyebilirsin.")
+st.caption("Örnekler, modelin eğitimde görmediği test ziyaretlerinden seçildi. Alanları değiştirip kendi ziyaretini deneyebilirsin.")
 
 with st.form(key=f"session_{example}"):
     page, behavior, context = st.columns(3)
     with page:
         st.subheader("Sayfalar")
-        counts = {}
-        durations = {}
-        for name, label in [
-            ("Administrative", "Yönetim"), ("Informational", "Bilgi"), ("ProductRelated", "Ürün"),
-        ]:
+        counts, durations = {}, {}
+        for name, label in PAGES:
             counts[name] = st.number_input(
-                f"{label} sayfası sayısı", min_value=0, value=int(defaults[name]),
+                f"{label} sayfası sayısı", min_value=0, max_value=1000, value=int(defaults[name]),
                 key=f"{example}_{name}",
             )
-            duration = f"{name}_Duration"
-            durations[duration] = st.number_input(
-                f"{label} sayfalarında süre (sn)",
-                min_value=0.0, value=float(defaults[duration]), step=1.0, format="%.3f",
-                key=f"{example}_{duration}",
+            minutes = st.number_input(
+                f"{label} sayfalarında toplam süre (dakika)",
+                min_value=0.0, max_value=1500.0, value=round(float(defaults[f"{name}_Duration"]) / 60, 2),
+                step=0.5, format="%.2f", key=f"{example}_{name}_Duration",
             )
+            durations[f"{name}_Duration"] = minutes * 60
     with behavior:
         st.subheader("Davranış")
         bounce = st.number_input(
-            "Hemen çıkma oranı (%)", min_value=0.0, max_value=100.0,
-            value=float(defaults["BounceRates"]) * 100, step=0.1, format="%.4f",
+            "Hemen çıkma oranı (%)", min_value=0.0, max_value=20.0,
+            value=float(defaults["BounceRates"]) * 100, step=0.1, format="%.2f",
+            help="Ziyaret edilen sayfalara girip başka hiçbir şeye tıklamadan siteden ayrılanların ortalama oranı. "
+                 "Veride en fazla %20.",
             key=f"{example}_bounce",
         )
         exit_rate = st.number_input(
-            "Çıkış oranı (%)", min_value=0.0, max_value=100.0,
-            value=float(defaults["ExitRates"]) * 100, step=0.1, format="%.4f",
+            "Çıkış oranı (%)", min_value=0.0, max_value=20.0,
+            value=float(defaults["ExitRates"]) * 100, step=0.1, format="%.2f",
+            help="Ziyaret edilen sayfaların, insanların siteden ayrıldığı son sayfa olma oranı. "
+                 "Düşükse ziyaretçi siteye bağlı kalmış demektir. Veride en fazla %20.",
             key=f"{example}_exit",
         )
         special_day = st.slider(
             "Özel güne yakınlık", 0.0, 1.0, float(defaults["SpecialDay"]), 0.2,
+            help="0: özel bir güne yakın değil. 1: Anneler Günü, Sevgililer Günü gibi bir güne çok yakın.",
             key=f"{example}_special",
         )
     with context:
         st.subheader("Ziyaret")
         categories = {}
-        for name, label, labels in [
-            ("Month", "Ay", MONTHS),
-            ("VisitorType", "Ziyaretçi türü", VISITORS),
-            ("TrafficType", "Trafik türü kodu", {}),
+        for name, label, labels, tip in [
+            ("Month", "Ay", MONTHS, None),
+            ("VisitorType", "Ziyaretçi türü", VISITORS, None),
+            ("TrafficType", "Trafik kaynağı kodu", {},
+             "Ziyaretçinin siteye nereden geldiği (reklam, arama motoru vb.). Veri setinde yalnızca numara olarak verilmiş."),
         ]:
             categories[name] = st.selectbox(
                 label, choices[name], index=choices[name].index(defaults[name]),
                 format_func=lambda option, labels=labels: labels.get(option, str(option)),
-                key=f"{example}_{name}",
+                help=tip, key=f"{example}_{name}",
             )
     submitted = st.form_submit_button("Tahmini göster", type="primary")
 
 if submitted:
-    row = pd.DataFrame([{
-        **counts, **durations, **categories,
-        "BounceRates": bounce / 100, "ExitRates": exit_rate / 100,
-        "SpecialDay": special_day,
-    }], columns=SELECTED_FEATURES)
-    prediction = int(model.predict(row)[0])
-    score = model.predict_proba(row)[0, 1]
-    result = "Satın alır" if prediction == 1 else "Satın almaz"
-
-    st.subheader(f"Model tahmini · {result}")
-    st.metric("Satın alma sınıfı skoru", f"{score:.1%}")
-    st.caption("Sınıf skoru, gerçek satın alma olasılığı olarak kalibre edilmedi.")
-
-with st.expander("Model ve final test sonuçları"):
-    st.write(
-        "Sınıf ağırlıkları dengelenmiş Random Forest, 12 özellik. "
-        "İşletim sistemi, tarayıcı, bölge ve hafta sonu bilgisi modele katkı sağlamadığı için çıkarıldı. "
-        "PageValues, tahmin anında hesaplanabilirliği belirsiz olduğu için kullanılmıyor."
-    )
-    f1, auc, recall = st.columns(3)
-    f1.metric("F1", "0,411")
-    auc.metric("ROC-AUC", "0,778")
-    recall.metric("Recall", "%76,7")
-    st.caption("Kaynak 07_ozellik_onemi_ve_sade_model.ipynb defterindeki 2.441 oturumlu ayrılmış final test.")
-    if source == "dosya":
-        st.caption("Model models/demo_model.joblib dosyasından yüklendi.")
+    problems = [
+        f"{label} sayfası sayısı 0 iken bu sayfalarda süre olamaz."
+        for name, label in PAGES
+        if counts[name] == 0 and durations[f"{name}_Duration"] > 0
+    ]
+    if problems:
+        for problem in problems:
+            st.error(problem)
     else:
-        st.caption("Kayıtlı model bulunamadı ya da scikit-learn sürümü farklı. Model açılışta yeniden eğitildi.")
+        row = pd.DataFrame([{
+            **counts, **durations, **categories,
+            "BounceRates": bounce / 100, "ExitRates": exit_rate / 100, "SpecialDay": special_day,
+        }], columns=SELECTED_FEATURES)
+        probability = float(model.predict_proba(row)[0, 1])
+        buys = probability >= threshold
+        st.subheader(f"Model kararı · {'Satın alması muhtemel' if buys else 'Satın alması beklenmiyor'}")
+        left, right = st.columns(2)
+        left.metric("Satın alma ihtimali", percent(probability))
+        right.metric("Karar eşiği", percent(threshold))
+        st.caption(
+            f"Model kalibre edildi: bu ihtimali verdiği ziyaretlerin yaklaşık {percent(probability)}'i gerçekten satın alıyor. "
+            f"Sitedeki ortalama satın alma oranı {percent(metrics['test']['actual_rate'])}. "
+            f"İhtimal eşiğin ({percent(threshold)}) üzerindeyse model “satın alması muhtemel” der."
+        )
+
+with st.expander("Model ve test sonuçları"):
+    test = metrics["test"]
+    params = ", ".join(f"{k}={v}" for k, v in metrics["params"].items())
+    st.write(
+        f"{metrics['model']} ({params}), 12 özellik, isotonic kalibrasyon, karar eşiği {percent(threshold)}. "
+        "Lojistik regresyon, Random Forest ve XGBoost aynı veri bölmesi ve 5 katlı çapraz doğrulamayla "
+        "GridSearchCV ile karşılaştırıldı, ROC-AUC'si en yüksek olan seçildi. "
+        "PageValues, ödeme sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor."
+    )
+    columns = st.columns(4)
+    columns[0].metric("ROC-AUC", f"{test['roc_auc']:.3f}".replace(".", ","))
+    columns[1].metric("F1", f"{test['f1']:.3f}".replace(".", ","))
+    columns[2].metric("İsabet (precision)", percent(test["precision"]))
+    columns[3].metric("Yakalama (recall)", percent(test["recall"]))
+    total = test["caught_buyers"] + test["missed_buyers"]
+    st.caption(
+        f"Ayrılan {total + test['false_alarms'] + test['true_negatives']:,} test ziyaretinde {total} gerçek alıcının "
+        f"{test['caught_buyers']}'ini yakaladı, {test['false_alarms']} yanlış alarm verdi. "
+        "Değerler models/metrics.json dosyasından okunur.".replace(",", ".")
+    )
+    if source == "yeniden eğitildi":
+        st.caption("Kayıtlı model bu scikit-learn sürümüyle açılamadı. Model açılışta aynı ayarlarla yeniden eğitildi.")

@@ -1,5 +1,7 @@
 # Sunum ve canlı demo akışı
 
+> **Güncelleme:** Demo artık [son modeli](../README.md#son-model) kullanıyor: kalibre edilmiş XGBoost, karar eşiği %20. Test sonuçları ROC-AUC 0,790, F1 0,436, precision %33,2, 382 alıcının 243'ü yakalandı, 489 yanlış alarm. Aşağıdaki 3. ve 4. bölümlerdeki Random Forest rakamları önceki modele aittir. Uygulama artık sınıf skoru yerine kalibre edilmiş satın alma ihtimali gösteriyor.
+
 ## 1. Problemi tanıt
 
 “Bir e-ticaret oturumunun satın almayla bitip bitmeyeceğini oturumun özelliklerinden tahmin ediyoruz. Hedef sütunumuz Revenue. Ham veride satın alma oranı %15,47 olduğu için model seçimini F1 skoruna göre yaptık.”

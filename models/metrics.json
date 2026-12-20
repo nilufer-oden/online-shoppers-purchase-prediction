@@ -1,0 +1,127 @@
+{
+  "ana_model": {
+    "model": "XGBoost",
+    "params": {
+      "max_depth": 5,
+      "n_estimators": 100
+    },
+    "features": [
+      "Administrative",
+      "Informational",
+      "ProductRelated",
+      "BounceRates",
+      "ExitRates",
+      "SpecialDay",
+      "Administrative_Duration",
+      "Informational_Duration",
+      "ProductRelated_Duration",
+      "Month",
+      "VisitorType",
+      "TrafficType"
+    ],
+    "threshold": 0.2,
+    "cv_f1_at_threshold": 0.42515350412873176,
+    "test": {
+      "roc_auc": 0.7903012950423247,
+      "f1": 0.4362657091561939,
+      "precision": 0.3319672131147541,
+      "recall": 0.6361256544502618,
+      "specificity": 0.7625060709082079,
+      "accuracy": 0.7427283900040966,
+      "caught_buyers": 243,
+      "missed_buyers": 139,
+      "false_alarms": 489,
+      "true_negatives": 1570,
+      "mean_score": 0.15977399543386345,
+      "actual_rate": 0.15649324047521507
+    },
+    "comparison": [
+      {
+        "model": "XGBoost",
+        "params": {
+          "max_depth": 5,
+          "n_estimators": 100
+        },
+        "cv_roc_auc": 0.7771287746284183
+      },
+      {
+        "model": "Random Forest",
+        "params": {
+          "max_depth": 12,
+          "n_estimators": 200
+        },
+        "cv_roc_auc": 0.7758249246451838
+      },
+      {
+        "model": "Lojistik regresyon",
+        "params": {
+          "C": 0.1
+        },
+        "cv_roc_auc": 0.7486963363388806
+      }
+    ]
+  },
+  "page_values_dahil": {
+    "model": "XGBoost",
+    "params": {
+      "max_depth": 5,
+      "n_estimators": 50
+    },
+    "features": [
+      "Administrative",
+      "Informational",
+      "ProductRelated",
+      "BounceRates",
+      "ExitRates",
+      "SpecialDay",
+      "Administrative_Duration",
+      "Informational_Duration",
+      "ProductRelated_Duration",
+      "Month",
+      "VisitorType",
+      "TrafficType",
+      "PageValues"
+    ],
+    "threshold": 0.35,
+    "cv_f1_at_threshold": 0.687402799377916,
+    "test": {
+      "roc_auc": 0.9383532645593728,
+      "f1": 0.691358024691358,
+      "precision": 0.6542056074766355,
+      "recall": 0.7329842931937173,
+      "specificity": 0.9281204468188441,
+      "accuracy": 0.8975829578041786,
+      "caught_buyers": 280,
+      "missed_buyers": 102,
+      "false_alarms": 148,
+      "true_negatives": 1911,
+      "mean_score": 0.16126517924451622,
+      "actual_rate": 0.15649324047521507
+    },
+    "comparison": [
+      {
+        "model": "XGBoost",
+        "params": {
+          "max_depth": 5,
+          "n_estimators": 50
+        },
+        "cv_roc_auc": 0.9324839414656886
+      },
+      {
+        "model": "Random Forest",
+        "params": {
+          "max_depth": 12,
+          "n_estimators": 200
+        },
+        "cv_roc_auc": 0.9285864431090183
+      },
+      {
+        "model": "Lojistik regresyon",
+        "params": {
+          "C": 0.1
+        },
+        "cv_roc_auc": 0.913846489205203
+      }
+    ]
+  }
+}

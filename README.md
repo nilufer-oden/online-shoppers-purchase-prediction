@@ -28,6 +28,7 @@ python -m jupyterlab
 - **05 — CatBoost.** Kategorik alanları doğrudan kullanan CatBoost, 4 ve 6 derinlik adayları ve iç doğrulamada erken durdurma. 04 numaralı defterle aynı dış katlarda ROC-AUC ve AP karşılaştırılır.
 - **06 — İleri modeller.** Erken durdurmalı MLP ve düzenlileştirilmiş XGBoost; KMeans uzaklıklarının sınıflandırmaya katkısı.
 - **07 — Özellik önemi.** Permutation importance, korelasyon kontrolü, sade özellik setlerinin karşılaştırılması ve seçilen 12 özellikli modelin final testi.
+- **Son model (`model.py`).** Lojistik regresyon, Random Forest ve XGBoost'un aynı şartlarda GridSearchCV ile karşılaştırılması, kalibrasyon, karar eşiği seçimi ve tek final testi. Ayrıntılar: [Son model](#son-model).
 - **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
@@ -44,9 +45,9 @@ Kurulumdan sonra proje klasöründe şu komutu çalıştır:
 python -m streamlit run app.py
 ```
 
-Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. İstersen oturum değerlerini değiştirip **Tahmini göster** düğmesine bas. Uygulama seçilen modelin sınıfını ve 0–1 aralığındaki satın alma sınıfı skorunu gösterir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
+Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. Örnekler modelin eğitimde görmediği test ziyaretlerinden seçilir. İstersen değerleri değiştirip **Tahmini göster** düğmesine bas. Uygulama kalibre edilmiş satın alma ihtimalini ve bu ihtimalin karar eşiğinin üzerinde olup olmadığını gösterir. Sayfa sayısı 0 iken süre girilmesi gibi tutarsız girdiler reddedilir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
 
-Uygulama 07 numaralı defterde seçilen 12 özellikli Random Forest'ı `models/demo_model.joblib` dosyasından yükler. Dosya ön işleme adımlarını ve modeli tek bir pipeline olarak içerir. Dosya yoksa ya da kurulu scikit-learn sürümü dosyayı kaydeden sürümden farklıysa, uygulama modeli açılışta aynı geliştirme bölümünde yeniden eğitir. Modeli yeniden kaydetmek için proje klasöründe şunu çalıştır:
+Uygulama [son modeli](#son-model) `models/demo_model.joblib` dosyasından, test sonuçlarını `models/metrics.json` dosyasından okur. Dosya yoksa ya da kurulu scikit-learn sürümü dosyayı kaydeden sürümden farklıysa, model açılışta `metrics.json`'daki ayarlarla yeniden eğitilir. Model seçimini baştan çalıştırıp her iki dosyayı yeniden üretmek için (yaklaşık 2 dakika):
 
 ```bash
 python model.py
@@ -55,6 +56,36 @@ python model.py
 Kayıtlı pickle dosyaları yalnızca aynı scikit-learn sürümüyle güvenilir biçimde açılır. Bu yüzden `requirements.txt` scikit-learn sürümünü sabitler. CSV depoda bulunduğu için çalışma sırasında harici veri indirmesi gerekmez.
 
 ## Deney raporu
+
+### Son model
+
+Defterlerdeki deneylerden çıkan dersler `model.py` içinde tek bir akışta toplandı:
+
+1. **Adil karşılaştırma.** Lojistik regresyon (C: 0,01–10), Random Forest ve XGBoost (ağaç sayısı 25/50/100/200, derinlik 3/5/8/12) aynı 12 özellik, aynı ön işleme ve aynı 5 katla GridSearchCV ile denendi. Sınıf ağırlığı kullanılmadı, seçim ölçüsü ROC-AUC oldu. İlk karşılaştırmada XGBoost ağırlıksız ve 0,5 eşiğiyle F1'e göre elendiği için dezavantajlıydı.
+2. **Kalibrasyon.** Seçilen model isotonic kalibrasyonla sarıldı. Önceki Random Forest'ın test ortalaması %41,5 iken gerçek satın alma oranı %15,6 idi. Yeni modelin ortalaması %16,0.
+3. **Karar eşiği.** Eşik, geliştirme verisindeki çapraz doğrulama tahminlerinde F1'i en yüksek yapan değer olarak %10–%90 arasında seçildi: **%20**.
+4. **Tek final testi.** Ayrılan 2.441 test ziyareti yalnızca son değerlendirmede kullanıldı.
+
+| Model (5 katlı CV ROC-AUC) | En iyi ayar | PageValues hariç | PageValues dahil |
+| --- | --- | --- | --- |
+| **XGBoost** | 100 ağaç, derinlik 5 | **0,7771** | **0,9325** (50 ağaç) |
+| Random Forest | 200 ağaç, derinlik 12 | 0,7758 | 0,9286 |
+| Lojistik regresyon | C = 0,1 | 0,7487 | 0,9138 |
+
+Random Forest'ta ağaç sayısını 25'ten 200'e çıkarmak ROC-AUC'yi yalnızca yaklaşık 0,01 artırdı. XGBoost'ta derin ağaçlar (12) eğitimi ezberleyip sonucu düşürdü.
+
+**Test sonuçları (2.441 ziyaret, 382 alıcı):**
+
+| Model | ROC-AUC | F1 | Precision | Recall | Yakalanan | Yanlış alarm |
+| --- | --- | --- | --- | --- | --- | --- |
+| Önceki demo (RF, 12 özellik, eşik %50) | 0,7777 | 0,4109 | 0,2807 | 0,7670 | 293 | 751 |
+| **Son model (XGBoost, kalibre, eşik %20)** | **0,7903** | **0,4363** | **0,3320** | 0,6361 | 243 | **489** |
+| Ek sonuç: PageValues dahil (eşik %35) | 0,9384 | 0,6914 | 0,6542 | 0,7330 | 280 | 148 |
+
+Son model önceki demoya göre 262 daha az yanlış alarm veriyor, karşılığında 50 alıcıyı daha kaçırıyor. Modeller arasındaki fark (yaklaşık 0,03 ROC-AUC) PageValues'un yarattığı farkın (yaklaşık 0,15) çok altında, yani başarıyı büyük ölçüde veri belirliyor. PageValues ödeme ve sepet sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor, yalnızca ek sonuç olarak raporlanıyor.
+
+Aşağıdaki bölümler bu son modele götüren önceki deneylerdir.
+
 
 ### Veri ve değerlendirme yöntemi
 
@@ -115,8 +146,11 @@ Aynı beş katta dört özellik seti karşılaştırıldı:
 
 `OperatingSystems`, `Browser`, `Region` ve `Weekend` çıkarıldı. Farklar katlar arası standart sapmadan küçük, yani sade model aynı başarıyı daha az özellikle veriyor. Seçim test görülmeden yapıldı. Seçilen model ayrılan testte F1 0,4109, ROC-AUC 0,7777 ve recall %76,70 verdi; 382 satın almanın 293'ünü yakaladı ve 751 yanlış alarm üretti. Test bölümü artık iki model için kullanıldığından küçük farkları kesin üstünlük olarak yorumlamıyoruz.
 
-### Model seçimi ve gerekçesi
+### Önceki model seçimi ve gerekçesi
+
+*Bu bölüm [son model](#son-model) öncesindeki değerlendirmedir.*
+
 
 **Sonraki doğrulama için önerilen aday, altı yeni oturum özelliğini kullanan %75 Random Forest + %25 XGBoost birleşimidir.** Dördüncü defterde, aynı eşik seçme kuralıyla ölçülen temel Random Forest'a göre AP **0,3707’den 0,3817’ye**, ROC-AUC **0,7697’den 0,7770’ye** ve F1 **0,4127’den 0,4252’ye** çıktı. Birleşim aynı 9.764 oturumda 105 daha az yanlış alarm verirken 10 daha fazla satın almayı yakaladı. CatBoost'un ROC-AUC avantajı 0,0013 oldu ve AP'si daha düşüktü. Satın almaların seyrek olduğu bu veri setinde, iki sıralama metriği ve hata adetleri birlikte değerlendirildiğinde birleşim daha dengeli bir aday.
 
-Bu kazançlar küçük ve daha önceki model deneylerinde de kullanılan geliştirme verisinde ölçüldü. **Çalışan demo, 07 numaralı defterde seçilen 12 özellikli Random Forest'ı kullanır. 16 özellikli sürümün final testi 02 numaralı defterde, 12 özellikli sürümünki 07 numaralı defterdedir.** Birleşik adayın bağımsız performansı için model ve eşik sabitlenip yeni oturumlarda değerlendirilmelidir.
+Bu kazançlar küçük ve daha önceki model deneylerinde de kullanılan geliştirme verisinde ölçüldü. Önceki demo 07 numaralı defterde seçilen 12 özellikli Random Forest'ı kullanıyordu. 16 özellikli sürümün final testi 02 numaralı defterde, 12 özellikli sürümünki 07 numaralı defterdedir. Bu iki defterde aynı 16 özellikli model için 291 ve 292 yakalama (F1 0,4078 ve 0,4090) raporlanmıştır, fark yeniden eğitim farkından gelir. Birleşik adayın bağımsız performansı için model ve eşik sabitlenip yeni oturumlarda değerlendirilmelidir.
