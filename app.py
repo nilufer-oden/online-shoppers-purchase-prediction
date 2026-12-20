@@ -136,7 +136,8 @@ with st.expander("Model ve test sonuçları"):
     st.write(
         f"{metrics['model']} ({params}), 12 özellik, isotonic kalibrasyon, karar eşiği {percent(threshold)}. "
         "Lojistik regresyon, Random Forest ve XGBoost aynı veri bölmesi ve 5 katlı çapraz doğrulamayla "
-        "GridSearchCV ile karşılaştırıldı, ROC-AUC'si en yüksek olan seçildi. "
+        "GridSearchCV ile karşılaştırıldı. Random Forest ile XGBoost arasındaki fark çok küçük olduğu için "
+        "Random Forest korundu. Ağaç sayısı 100'de sabit, derinlik çapraz doğrulamayla seçildi. "
         "PageValues, ödeme sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor."
     )
     columns = st.columns(4)

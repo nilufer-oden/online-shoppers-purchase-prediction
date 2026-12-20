@@ -28,7 +28,7 @@ python -m jupyterlab
 - **05 — CatBoost.** Kategorik alanları doğrudan kullanan CatBoost, 4 ve 6 derinlik adayları ve iç doğrulamada erken durdurma. 04 numaralı defterle aynı dış katlarda ROC-AUC ve AP karşılaştırılır.
 - **06 — İleri modeller.** Erken durdurmalı MLP ve düzenlileştirilmiş XGBoost; KMeans uzaklıklarının sınıflandırmaya katkısı.
 - **07 — Özellik önemi.** Permutation importance, korelasyon kontrolü, sade özellik setlerinin karşılaştırılması ve seçilen 12 özellikli modelin final testi.
-- **Son model (`model.py`).** Lojistik regresyon, Random Forest ve XGBoost'un aynı şartlarda GridSearchCV ile karşılaştırılması, kalibrasyon, karar eşiği seçimi ve tek final testi. Ayrıntılar: [Son model](#son-model).
+- **Son model (`model.py`).** Üç model ailesinin aynı şartlarda GridSearchCV ile karşılaştırılması, Random Forest'ın derinlik ayarı, kalibrasyon, karar eşiği seçimi ve tek final testi. Ayrıntılar: [Son model](#son-model).
 - **Demo.** Seçilen modeli Streamlit arayüzünde deneme ve sonuçları sunma.
 
 Ana deney oturum düzeyinde sınıflandırmadır. Bir arayüzün gerçek zamanlı tahmin yapması için girişlerin tahmin anında erişilebilir olduğu ayrıca doğrulanmalıdır.
@@ -59,30 +59,29 @@ Kayıtlı pickle dosyaları yalnızca aynı scikit-learn sürümüyle güvenilir
 
 ### Son model
 
-Defterlerdeki deneylerden çıkan dersler `model.py` içinde tek bir akışta toplandı:
+Defterlerdeki deneylerden çıkan dersler `model.py` içinde tek bir akışta toplandı. Ana model yine **Random Forest**:
 
-1. **Adil karşılaştırma.** Lojistik regresyon (C: 0,01–10), Random Forest ve XGBoost (ağaç sayısı 25/50/100/200, derinlik 3/5/8/12) aynı 12 özellik, aynı ön işleme ve aynı 5 katla GridSearchCV ile denendi. Sınıf ağırlığı kullanılmadı, seçim ölçüsü ROC-AUC oldu. İlk karşılaştırmada XGBoost ağırlıksız ve 0,5 eşiğiyle F1'e göre elendiği için dezavantajlıydı.
-2. **Kalibrasyon.** Seçilen model isotonic kalibrasyonla sarıldı. Önceki Random Forest'ın test ortalaması %41,5 iken gerçek satın alma oranı %15,6 idi. Yeni modelin ortalaması %16,0.
-3. **Karar eşiği.** Eşik, geliştirme verisindeki çapraz doğrulama tahminlerinde F1'i en yüksek yapan değer olarak %10–%90 arasında seçildi: **%20**.
-4. **Tek final testi.** Ayrılan 2.441 test ziyareti yalnızca son değerlendirmede kullanıldı.
+1. **Adil karşılaştırma.** Lojistik regresyon (C: 0,01–10), Random Forest ve XGBoost (ağaç sayısı 25/50/100/200, derinlik 3/5/8/12) aynı 12 özellik, aynı ön işleme ve aynı 5 katla GridSearchCV ile denendi. Sınıf ağırlığı kullanılmadı, ölçü ROC-AUC oldu. XGBoost ile Random Forest arasındaki fark yaklaşık 0,001 olduğu için Random Forest korundu.
+2. **Ağaç sayısı sabit, derinlik ayarlı.** Random Forest'ta ağaç sayısını 25'ten 200'e çıkarmak ROC-AUC'yi yalnızca yaklaşık 0,01 artırdı. Bu yüzden ağaç sayısı **100**'de sabit tutuldu, yalnızca derinlik arandı. En iyi derinlik **12** (önceki model 8 kullanıyordu).
+3. **Kalibrasyon.** Model isotonic kalibrasyonla sarıldı. Önceki modelin test ortalaması %41,5 iken gerçek satın alma oranı %15,6 idi. Yeni modelin ortalaması %15,8.
+4. **Karar eşiği.** Eşik, geliştirme verisindeki çapraz doğrulama tahminlerinde F1'i en yüksek yapan değer olarak %10–%90 arasında seçildi: **%20**.
+5. **Tek final testi.** Ayrılan 2.441 test ziyareti yalnızca son değerlendirmede kullanıldı.
 
 | Model (5 katlı CV ROC-AUC) | En iyi ayar | PageValues hariç | PageValues dahil |
 | --- | --- | --- | --- |
-| **XGBoost** | 100 ağaç, derinlik 5 | **0,7771** | **0,9325** (50 ağaç) |
-| Random Forest | 200 ağaç, derinlik 12 | 0,7758 | 0,9286 |
+| XGBoost | 100 ağaç, derinlik 5 | 0,7771 | 0,9325 (50 ağaç) |
+| **Random Forest** | 200 ağaç, derinlik 12 | **0,7758** | 0,9286 |
 | Lojistik regresyon | C = 0,1 | 0,7487 | 0,9138 |
-
-Random Forest'ta ağaç sayısını 25'ten 200'e çıkarmak ROC-AUC'yi yalnızca yaklaşık 0,01 artırdı. XGBoost'ta derin ağaçlar (12) eğitimi ezberleyip sonucu düşürdü.
 
 **Test sonuçları (2.441 ziyaret, 382 alıcı):**
 
 | Model | ROC-AUC | F1 | Precision | Recall | Yakalanan | Yanlış alarm |
 | --- | --- | --- | --- | --- | --- | --- |
-| Önceki demo (RF, 12 özellik, eşik %50) | 0,7777 | 0,4109 | 0,2807 | 0,7670 | 293 | 751 |
-| **Son model (XGBoost, kalibre, eşik %20)** | **0,7903** | **0,4363** | **0,3320** | 0,6361 | 243 | **489** |
-| Ek sonuç: PageValues dahil (eşik %35) | 0,9384 | 0,6914 | 0,6542 | 0,7330 | 280 | 148 |
+| Önceki demo (RF 150 ağaç, derinlik 8, sınıf ağırlıklı, eşik %50) | 0,7777 | 0,4109 | 0,2807 | 0,7670 | 293 | 751 |
+| **Son model (RF 100 ağaç, derinlik 12, kalibre, eşik %20)** | **0,7822** | **0,4343** | **0,3243** | 0,6571 | 251 | **523** |
+| Ek sonuç: PageValues dahil (eşik %35) | 0,9326 | 0,6908 | 0,6595 | 0,7251 | 277 | 143 |
 
-Son model önceki demoya göre 262 daha az yanlış alarm veriyor, karşılığında 50 alıcıyı daha kaçırıyor. Modeller arasındaki fark (yaklaşık 0,03 ROC-AUC) PageValues'un yarattığı farkın (yaklaşık 0,15) çok altında, yani başarıyı büyük ölçüde veri belirliyor. PageValues ödeme ve sepet sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor, yalnızca ek sonuç olarak raporlanıyor.
+Son model önceki demoya göre 228 daha az yanlış alarm veriyor, karşılığında 42 alıcıyı daha kaçırıyor. Model ve ayar değişikliklerinin farkı (en fazla yaklaşık 0,03 ROC-AUC) PageValues'un yarattığı farkın (yaklaşık 0,15) çok altında, yani başarıyı büyük ölçüde veri belirliyor. PageValues ödeme ve sepet sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor, yalnızca ek sonuç olarak raporlanıyor.
 
 Aşağıdaki bölümler bu son modele götüren önceki deneylerdir.
 

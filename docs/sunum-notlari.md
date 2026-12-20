@@ -1,6 +1,6 @@
 # Sunum ve canlı demo akışı
 
-> **Güncelleme:** Demo artık [son modeli](../README.md#son-model) kullanıyor: kalibre edilmiş XGBoost, karar eşiği %20. Test sonuçları ROC-AUC 0,790, F1 0,436, precision %33,2, 382 alıcının 243'ü yakalandı, 489 yanlış alarm. Aşağıdaki 3. ve 4. bölümlerdeki Random Forest rakamları önceki modele aittir. Uygulama artık sınıf skoru yerine kalibre edilmiş satın alma ihtimali gösteriyor.
+> **Güncelleme:** Demo artık [son modeli](../README.md#son-model) kullanıyor: kalibre edilmiş Random Forest (100 ağaç, derinlik 12), karar eşiği %20. Test sonuçları ROC-AUC 0,782, F1 0,434, precision %32,4, 382 alıcının 251'i yakalandı, 523 yanlış alarm. Aşağıdaki 3. ve 4. bölümlerdeki Random Forest rakamları önceki modele aittir. Uygulama artık sınıf skoru yerine kalibre edilmiş satın alma ihtimali gösteriyor.
 
 ## 1. Problemi tanıt
 

@@ -1,9 +1,9 @@
 {
   "ana_model": {
-    "model": "XGBoost",
+    "model": "Random Forest",
     "params": {
-      "max_depth": 5,
-      "n_estimators": 100
+      "n_estimators": 100,
+      "max_depth": 12
     },
     "features": [
       "Administrative",
@@ -20,19 +20,19 @@
       "TrafficType"
     ],
     "threshold": 0.2,
-    "cv_f1_at_threshold": 0.42515350412873176,
+    "cv_f1_at_threshold": 0.42038485937830405,
     "test": {
-      "roc_auc": 0.7903012950423247,
-      "f1": 0.4362657091561939,
-      "precision": 0.3319672131147541,
-      "recall": 0.6361256544502618,
-      "specificity": 0.7625060709082079,
-      "accuracy": 0.7427283900040966,
-      "caught_buyers": 243,
-      "missed_buyers": 139,
-      "false_alarms": 489,
-      "true_negatives": 1570,
-      "mean_score": 0.15977399543386345,
+      "roc_auc": 0.7822362047351812,
+      "f1": 0.4342560553633218,
+      "precision": 0.3242894056847545,
+      "recall": 0.6570680628272252,
+      "specificity": 0.7459932005828072,
+      "accuracy": 0.7320770176157313,
+      "caught_buyers": 251,
+      "missed_buyers": 131,
+      "false_alarms": 523,
+      "true_negatives": 1536,
+      "mean_score": 0.1584669553665271,
       "actual_rate": 0.15649324047521507
     },
     "comparison": [
@@ -62,10 +62,10 @@
     ]
   },
   "page_values_dahil": {
-    "model": "XGBoost",
+    "model": "Random Forest",
     "params": {
-      "max_depth": 5,
-      "n_estimators": 50
+      "n_estimators": 100,
+      "max_depth": 12
     },
     "features": [
       "Administrative",
@@ -83,19 +83,19 @@
       "PageValues"
     ],
     "threshold": 0.35,
-    "cv_f1_at_threshold": 0.687402799377916,
+    "cv_f1_at_threshold": 0.681746779767515,
     "test": {
-      "roc_auc": 0.9383532645593728,
-      "f1": 0.691358024691358,
-      "precision": 0.6542056074766355,
-      "recall": 0.7329842931937173,
-      "specificity": 0.9281204468188441,
-      "accuracy": 0.8975829578041786,
-      "caught_buyers": 280,
-      "missed_buyers": 102,
-      "false_alarms": 148,
-      "true_negatives": 1911,
-      "mean_score": 0.16126517924451622,
+      "roc_auc": 0.9325951193712192,
+      "f1": 0.6907730673316709,
+      "precision": 0.6595238095238095,
+      "recall": 0.725130890052356,
+      "specificity": 0.9305488101019913,
+      "accuracy": 0.8984022941417452,
+      "caught_buyers": 277,
+      "missed_buyers": 105,
+      "false_alarms": 143,
+      "true_negatives": 1916,
+      "mean_score": 0.15993492007287496,
       "actual_rate": 0.15649324047521507
     },
     "comparison": [

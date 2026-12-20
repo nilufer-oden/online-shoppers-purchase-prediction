@@ -5,8 +5,12 @@
 Adımlar:
 1. Veri tekrarları atılır, %80 geliştirme ve %20 test olarak bölünür (stratified, random_state=42).
 2. Lojistik regresyon, Random Forest ve XGBoost aynı ön işleme ve aynı 5 katla
-   GridSearchCV ile denenir. Seçim ölçüsü ROC-AUC'dir.
-3. En iyi model isotonic kalibrasyonla sarılır, böylece verdiği yüzde gerçek satın alma
+   GridSearchCV ile denenir. Seçim ölçüsü ROC-AUC'dir. Ana model Random Forest'tır:
+   XGBoost ile farkı çok küçük olduğu için (yaklaşık 0,001 CV ROC-AUC) projede baştan beri
+   kullanılan ve anlatması daha kolay olan Random Forest korunur. Ağaç sayısı 100'de sabit
+   tutulur (25'ten sonra artırmak ROC-AUC'yi yalnızca yaklaşık 0,01 artırıyor), yalnızca
+   derinlik aranır.
+3. Seçilen model isotonic kalibrasyonla sarılır, böylece verdiği yüzde gerçek satın alma
    oranına yakın olur.
 4. Karar eşiği, geliştirme verisindeki çapraz doğrulama tahminlerinde F1'i en yüksek yapan
    değer olarak %10–%90 arasında seçilir. Test verisi bu seçimde kullanılmaz.
@@ -51,6 +55,9 @@ SELECTED_CATEGORICAL = [name for name in CATEGORICAL if name not in DROPPED]
 SELECTED_FEATURES = NUMERIC + DURATIONS + SELECTED_CATEGORICAL
 
 RANDOM_STATE = 42
+MAIN_FAMILY = "Random Forest"
+MAIN_TREES = 100
+MAIN_DEPTHS = [3, 5, 8, 12]
 THRESHOLDS = np.round(np.arange(0.10, 0.901, 0.05), 2)
 
 
@@ -189,7 +196,14 @@ def build(include_page_values=False, params=None):
     comparison = None
     if params is None:
         comparison = compare_models(X, y, include_page_values)
-        params = comparison[0]
+        search = GridSearchCV(
+            make_selected_pipeline(include_page_values, make_classifier(MAIN_FAMILY, {"n_estimators": MAIN_TREES})),
+            {"classifier__max_depth": MAIN_DEPTHS}, scoring="roc_auc", cv=folds(), n_jobs=1,
+        ).fit(X, y)
+        params = {
+            "model": MAIN_FAMILY,
+            "params": {"n_estimators": MAIN_TREES, "max_depth": search.best_params_["classifier__max_depth"]},
+        }
     name, best_params = params["model"], params["params"]
 
     pipeline = make_selected_pipeline(include_page_values, make_classifier(name, best_params))
