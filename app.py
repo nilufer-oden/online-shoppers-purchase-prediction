@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from model import SELECTED_FEATURES, load_demo_model, load_metrics, load_splits
+from model import SELECTED_FEATURES, load_demo_model, load_splits
 
 MONTHS = {
     "Jan": "Ocak", "Feb": "Şubat", "Mar": "Mart", "Apr": "Nisan", "May": "Mayıs",
@@ -22,11 +22,19 @@ def percent(value):
     return f"%{100 * value:.1f}".replace(".", ",")
 
 
+def number(value):
+    """Türkçe binlik ayırıcı: 2441 -> 2.441"""
+    return f"{value:,}".replace(",", ".")
+
+
+def decimal(value, digits=3):
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
 @st.cache_resource
 def load_demo():
-    model, threshold, source = load_demo_model()
-    metrics = load_metrics()["ana_model"]
-    _, test = load_splits()
+    model, report, source = load_demo_model()
+    development, test = load_splits()
     features = test[SELECTED_FEATURES]
     scores = model.predict_proba(features)[:, 1]
     # Örnekler modelin eğitimde görmediği test verisinden seçilir.
@@ -34,18 +42,25 @@ def load_demo():
         "Örnek A · düşük ihtimal": features.iloc[abs(scores - pd.Series(scores).quantile(0.25)).argmin()].to_dict(),
         "Örnek B · yüksek ihtimal": features.iloc[scores.argmax()].to_dict(),
     }
+    # Seçenekler modelin eğitildiği geliştirme verisinden gelir.
+    known = development[SELECTED_FEATURES]
     choices = {
-        "TrafficType": sorted(features["TrafficType"].unique().tolist()),
-        "Month": [month for month in MONTHS if month in set(features["Month"])],
-        "VisitorType": sorted(features["VisitorType"].unique().tolist()),
+        "TrafficType": sorted(known["TrafficType"].unique().tolist()),
+        "Month": [month for month in MONTHS if month in set(known["Month"])],
+        "VisitorType": sorted(known["VisitorType"].unique().tolist()),
     }
-    return model, threshold, source, metrics, examples, choices
+    return model, report, source, examples, choices
 
 
 st.set_page_config(page_title="Satın Alma Niyeti", page_icon="🛒", layout="wide")
 st.title("Satın alma niyeti")
-st.write("Bir e-ticaret ziyaretinin özetini gir, modelin bu ziyaretin satın almayla bitme ihtimalini nasıl gördüğünü incele.")
-model, threshold, source, metrics, examples, choices = load_demo()
+st.write(
+    "Bitmiş bir e-ticaret ziyaretinin özetini gir, modelin bu ziyaretin satın almayla bitmiş olma "
+    "ihtimalini nasıl gördüğünü incele. Veri ziyaret bittikten sonraki özetlerden oluştuğu için bu bir "
+    "“biten ziyareti sınıflandırma” demosudur, ziyaret sürerken yapılan bir tahmin değildir."
+)
+model, report, source, examples, choices = load_demo()
+threshold = report["threshold"]
 
 example = st.radio("Doldurulmuş ziyaret örneği", list(examples), horizontal=True)
 defaults = examples[example]
@@ -79,8 +94,8 @@ with st.form(key=f"session_{example}"):
         exit_rate = st.number_input(
             "Çıkış oranı (%)", min_value=0.0, max_value=20.0,
             value=float(defaults["ExitRates"]) * 100, step=0.1, format="%.2f",
-            help="Ziyaret edilen sayfaların, insanların siteden ayrıldığı son sayfa olma oranı. "
-                 "Düşükse ziyaretçi siteye bağlı kalmış demektir. Veride en fazla %20.",
+            help="Ziyaret edilen sayfaların, tüm ziyaretlerde son sayfa olma oranının ortalaması. "
+                 "Kişinin kendi davranışını değil, gezdiği sayfaların genel özelliğini ölçer. Veride en fazla %20.",
             key=f"{example}_exit",
         )
         special_day = st.slider(
@@ -119,37 +134,49 @@ if submitted:
             "BounceRates": bounce / 100, "ExitRates": exit_rate / 100, "SpecialDay": special_day,
         }], columns=SELECTED_FEATURES)
         probability = float(model.predict_proba(row)[0, 1])
-        buys = probability >= threshold
-        st.subheader(f"Model kararı · {'Satın alması muhtemel' if buys else 'Satın alması beklenmiyor'}")
+        above = probability >= threshold
+        st.subheader(
+            "Model kararı · Öncelikli ziyaretçi (eşiğin üzerinde)" if above
+            else "Model kararı · Eşiğin altında"
+        )
         left, right = st.columns(2)
-        left.metric("Satın alma ihtimali", percent(probability))
+        left.metric("Tahmini satın alma olasılığı", percent(probability))
         right.metric("Karar eşiği", percent(threshold))
         st.caption(
-            f"Model kalibre edildi: bu ihtimali verdiği ziyaretlerin yaklaşık {percent(probability)}'i gerçekten satın alıyor. "
-            f"Sitedeki ortalama satın alma oranı {percent(metrics['test']['actual_rate'])}. "
-            f"İhtimal eşiğin ({percent(threshold)}) üzerindeyse model “satın alması muhtemel” der."
+            f"Olasılıklar geliştirme verisiyle kalibre edildi, ancak tek bir ziyaret için kesin oran değildir; "
+            f"gerçek oran farklı ziyaretçi gruplarında değişebilir. Karşılaştırma için test örneğindeki satın alma oranı "
+            f"{percent(report.get('test', {}).get('actual_rate', 0.156))}. "
+            f"Olasılık eşiğe ({percent(threshold)}) eşit veya üzerindeyse ziyaret “öncelikli” sayılır. "
+            "Eşik, yakalanan alıcı ile yanlış alarm arasındaki dengeyi (F1) en iyi yapan değer olarak seçildi; "
+            "öncelikli bir ziyaretçinin de büyük olasılıkla satın almamış olabileceğini unutma."
         )
 
 with st.expander("Model ve test sonuçları"):
-    test = metrics["test"]
-    params = ", ".join(f"{k}={v}" for k, v in metrics["params"].items())
+    params = ", ".join(f"{k}={v}" for k, v in report["params"].items())
     st.write(
-        f"{metrics['model']} ({params}), 12 özellik, isotonic kalibrasyon, karar eşiği {percent(threshold)}. "
-        "Lojistik regresyon, Random Forest ve XGBoost aynı veri bölmesi ve 5 katlı çapraz doğrulamayla "
-        "GridSearchCV ile karşılaştırıldı. Random Forest ile XGBoost arasındaki fark çok küçük olduğu için "
+        f"{report['model']} ({params}), 12 özellik, isotonic kalibrasyon, karar eşiği {percent(threshold)}. "
+        "Lojistik regresyon, Random Forest ve XGBoost aynı veri bölmesi ve 5 katlı çapraz doğrulamayla, "
+        "denenen ayarlar içinde karşılaştırıldı. Random Forest ile XGBoost arasındaki fark çok küçük olduğu için "
         "Random Forest korundu. Ağaç sayısı 100'de sabit, derinlik çapraz doğrulamayla seçildi. "
-        "PageValues, ödeme sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor."
+        "PageValues aynı ziyaretin satışından etkilenmiş olabileceği (güçlü sızıntı riski) için kullanılmıyor."
     )
-    columns = st.columns(4)
-    columns[0].metric("ROC-AUC", f"{test['roc_auc']:.3f}".replace(".", ","))
-    columns[1].metric("F1", f"{test['f1']:.3f}".replace(".", ","))
-    columns[2].metric("İsabet (precision)", percent(test["precision"]))
-    columns[3].metric("Yakalama (recall)", percent(test["recall"]))
-    total = test["caught_buyers"] + test["missed_buyers"]
-    st.caption(
-        f"Ayrılan {total + test['false_alarms'] + test['true_negatives']:,} test ziyaretinde {total} gerçek alıcının "
-        f"{test['caught_buyers']}'ini yakaladı, {test['false_alarms']} yanlış alarm verdi. "
-        "Değerler models/metrics.json dosyasından okunur.".replace(",", ".")
-    )
-    if source == "yeniden eğitildi":
-        st.caption("Kayıtlı model bu scikit-learn sürümüyle açılamadı. Model açılışta aynı ayarlarla yeniden eğitildi.")
+    test = report.get("test")
+    if test is None:
+        st.warning(
+            "Kayıtlı model bu bilgisayarda açılamadı, model aynı ayarlarla yeniden eğitildi ve eşik yeniden seçildi "
+            f"({percent(threshold)}). Kayıtlı test sonuçları bu modele ait olmadığı için gösterilmiyor. "
+            "Sonuçları üretmek için proje klasöründe `python model.py` çalıştır."
+        )
+    else:
+        columns = st.columns(4)
+        columns[0].metric("ROC-AUC", decimal(test["roc_auc"]))
+        columns[1].metric("F1", decimal(test["f1"]))
+        columns[2].metric("İsabet (precision)", percent(test["precision"]))
+        columns[3].metric("Yakalama (recall)", percent(test["recall"]))
+        buyers = test["caught_buyers"] + test["missed_buyers"]
+        total = buyers + test["false_alarms"] + test["true_negatives"]
+        st.caption(
+            f"{number(total)} test ziyaretindeki {number(buyers)} gerçek alıcının {number(test['caught_buyers'])} tanesini "
+            f"yakaladı ve {number(test['false_alarms'])} yanlış alarm verdi. Bu test verisi geliştirme sürecinde daha önce "
+            "incelendi, bu yüzden sonuçlar tamamen bağımsız bir ölçüm sayılmamalı. Değerler models/metrics.json dosyasından okunur."
+        )

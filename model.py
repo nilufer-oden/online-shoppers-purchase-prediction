@@ -19,6 +19,8 @@ Adımlar:
 """
 
 import json
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
@@ -31,7 +33,8 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score,
+    accuracy_score, brier_score_loss, confusion_matrix, f1_score, log_loss,
+    precision_score, recall_score, roc_auc_score,
 )
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.pipeline import Pipeline
@@ -170,6 +173,20 @@ def choose_threshold(labels, scores):
     return float(THRESHOLDS[best]), float(f1s[best])
 
 
+def calibration_bins(labels, scores, edges=np.round(np.arange(0, 1.01, 0.1), 1)):
+    """Tahmin yüzdesine göre gruplar: her grupta ziyaret sayısı, ortalama tahmin ve gerçek oran."""
+    groups = np.clip(np.digitize(scores, edges[1:-1]), 0, len(edges) - 2)
+    rows = []
+    for i in range(len(edges) - 1):
+        mask = groups == i
+        rows.append({
+            "aralik": [float(edges[i]), float(edges[i + 1])], "n": int(mask.sum()),
+            "ortalama_tahmin": float(scores[mask].mean()) if mask.any() else None,
+            "gercek_oran": float(labels[mask].mean()) if mask.any() else None,
+        })
+    return rows
+
+
 def evaluate(labels, scores, threshold):
     predicted = (scores >= threshold).astype(int)
     tn, fp, fn, tp = confusion_matrix(labels, predicted, labels=[0, 1]).ravel()
@@ -183,11 +200,18 @@ def evaluate(labels, scores, threshold):
         "caught_buyers": int(tp), "missed_buyers": int(fn),
         "false_alarms": int(fp), "true_negatives": int(tn),
         "mean_score": float(scores.mean()), "actual_rate": float(labels.mean()),
+        "brier": float(brier_score_loss(labels, scores)),
+        "log_loss": float(log_loss(labels, np.clip(scores, 1e-6, 1 - 1e-6))),
+        "baseline_accuracy_all_negative": float(1 - labels.mean()),
+        "calibration_bins": calibration_bins(labels, scores),
     }
 
 
-def build(include_page_values=False, params=None):
-    """Model seçer (ya da verilen ayarı kullanır), kalibre eder, eşiği seçer, testte ölçer."""
+def build(include_page_values=False, params=None, evaluate_test=True):
+    """Model seçer (ya da verilen ayarı kullanır), kalibre eder, eşiği seçer.
+
+    evaluate_test=True ise test verisinde bir kez ölçer. Uygulamanın yedek eğitimi
+    evaluate_test=False ile çalışır ve test verisine hiç bakmaz."""
     development, test = load_splits()
     features = feature_list(include_page_values)
     X, y = development[features], development["Revenue"].astype(int).values
@@ -203,6 +227,13 @@ def build(include_page_values=False, params=None):
         params = {
             "model": MAIN_FAMILY,
             "params": {"n_estimators": MAIN_TREES, "max_depth": search.best_params_["classifier__max_depth"]},
+            # Kullanılan ayarın kendi (kalibrasyonsuz) 5 katlı CV ROC-AUC'si
+            "cv_roc_auc": float(search.best_score_),
+            "depth_search": {
+                int(d): float(v) for d, v in zip(
+                    search.cv_results_["param_classifier__max_depth"], search.cv_results_["mean_test_score"],
+                )
+            },
         }
     name, best_params = params["model"], params["params"]
 
@@ -212,10 +243,16 @@ def build(include_page_values=False, params=None):
 
     model = calibrated(pipeline).fit(X, y)
     report = {
+        "run_id": f"{datetime.now(timezone.utc):%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}",
         "model": name, "params": best_params, "features": features, "threshold": threshold,
-        "cv_f1_at_threshold": dev_f1,
-        "test": evaluate(y_test, model.predict_proba(X_test)[:, 1], threshold),
+        "cv_roc_auc": params.get("cv_roc_auc"),
+        "depth_search": params.get("depth_search"),
+        # Eşik bu tahminlerle seçildiği için bu F1 iyimserdir (seçim skoru, bağımsız ölçüm değil).
+        "development_f1_at_selected_threshold": dev_f1,
+        "development_calibration_bins": calibration_bins(y, dev_scores),
     }
+    if evaluate_test:
+        report["test"] = evaluate(y_test, model.predict_proba(X_test)[:, 1], threshold)
     if comparison:
         report["comparison"] = comparison
     return model, report
@@ -230,7 +267,7 @@ def save_demo_model():
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({
         "model": model, "threshold": main["threshold"], "features": main["features"],
-        "sklearn_version": sklearn.__version__,
+        "sklearn_version": sklearn.__version__, "run_id": main["run_id"],
     }, MODEL_PATH, compress=3)
     METRICS_PATH.write_text(
         json.dumps({"ana_model": main, "page_values_dahil": extra}, ensure_ascii=False, indent=2),
@@ -244,15 +281,24 @@ def load_metrics():
 
 
 def load_demo_model(path=MODEL_PATH):
-    """Kayıtlı modeli yükle. Dosya yoksa ya da scikit-learn sürümü farklıysa, metrics.json'daki
-    seçili ayarla yeniden eğit. Döndürür: (model, eşik, kaynak)."""
-    if path.is_file():
+    """Uygulamanın modeli. Döndürür: (model, rapor, kaynak).
+
+    Kayıtlı model, metrics.json ile aynı eğitim koşusundan geliyorsa (run_id) rapordaki test
+    sonuçlarıyla birlikte döner. Dosya yoksa, açılamıyorsa ya da sürüm/koşu uyuşmuyorsa model
+    metrics.json'daki ayarla yeniden eğitilir; eşik yeniden seçilir, test verisine bakılmaz ve
+    dönen raporda test sonucu bulunmaz."""
+    metrics = load_metrics()["ana_model"]
+    try:
         bundle = joblib.load(path)
         if (bundle.get("sklearn_version") == sklearn.__version__
-                and bundle.get("features") == SELECTED_FEATURES):
-            return bundle["model"], bundle["threshold"], "dosya"
-    model, report = build(include_page_values=False, params=load_metrics()["ana_model"])
-    return model, report["threshold"], "yeniden eğitildi"
+                and bundle.get("features") == SELECTED_FEATURES
+                and bundle.get("run_id") == metrics.get("run_id")
+                and "threshold" in bundle):
+            return bundle["model"], metrics, "dosya"
+    except Exception:  # dosya yok ya da bu sürümle açılamıyor
+        pass
+    model, report = build(include_page_values=False, params=metrics, evaluate_test=False)
+    return model, report, "yeniden eğitildi"
 
 
 if __name__ == "__main__":
@@ -260,11 +306,13 @@ if __name__ == "__main__":
     for title, report in [("Ana model (PageValues hariç)", main), ("Ek sonuç (PageValues dahil)", extra)]:
         test = report["test"]
         print(f"\n{title}: {report['model']} {report['params']} · eşik %{100 * report['threshold']:.0f}")
+        print(f"  Kullanılan ayarın CV ROC-AUC'si: {report['cv_roc_auc']:.4f} · derinlik araması: {report['depth_search']}")
         for row in report["comparison"]:
             print(f"  CV ROC-AUC {row['cv_roc_auc']:.4f}  {row['model']} {row['params']}")
         print(
             f"  Test: ROC-AUC {test['roc_auc']:.4f} · F1 {test['f1']:.4f} · precision {test['precision']:.4f}"
             f" · recall {test['recall']:.4f} · yakalanan {test['caught_buyers']} · yanlış alarm {test['false_alarms']}"
             f" · ort. yüzde %{100 * test['mean_score']:.1f} (gerçek %{100 * test['actual_rate']:.1f})"
+            f" · Brier {test['brier']:.4f}"
         )
     print(f"\nKaydedildi: {MODEL_PATH.relative_to(PROJECT)}, {METRICS_PATH.relative_to(PROJECT)}")

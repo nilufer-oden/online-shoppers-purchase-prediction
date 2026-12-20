@@ -45,9 +45,9 @@ Kurulumdan sonra proje klasöründe şu komutu çalıştır:
 python -m streamlit run app.py
 ```
 
-Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. Örnekler modelin eğitimde görmediği test ziyaretlerinden seçilir. İstersen değerleri değiştirip **Tahmini göster** düğmesine bas. Uygulama kalibre edilmiş satın alma ihtimalini ve bu ihtimalin karar eşiğinin üzerinde olup olmadığını gösterir. Sayfa sayısı 0 iken süre girilmesi gibi tutarsız girdiler reddedilir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
+Tarayıcıda açılan sayfada **Örnek A** veya **Örnek B** ile başla. Örnekler modelin eğitimde görmediği test ziyaretlerinden seçilir. İstersen değerleri değiştirip **Tahmini göster** düğmesine bas. Uygulama kalibre edilmiş satın alma olasılığını gösterir; olasılık karar eşiğine eşit veya üzerindeyse ziyareti “öncelikli ziyaretçi” olarak işaretler. %20 eşik, öncelikli ziyaretçilerin çoğunun yine de satın almadığı anlamına gelir. Sayfa sayısı 0 iken süre girilmesi gibi tutarsız girdiler reddedilir. Sunum sırası ve demo anlatımı [sunum notlarında](docs/sunum-notlari.md).
 
-Uygulama [son modeli](#son-model) `models/demo_model.joblib` dosyasından, test sonuçlarını `models/metrics.json` dosyasından okur. Dosya yoksa ya da kurulu scikit-learn sürümü dosyayı kaydeden sürümden farklıysa, model açılışta `metrics.json`'daki ayarlarla yeniden eğitilir. Model seçimini baştan çalıştırıp her iki dosyayı yeniden üretmek için (yaklaşık 2 dakika):
+Uygulama [son modeli](#son-model) `models/demo_model.joblib` dosyasından, test sonuçlarını `models/metrics.json` dosyasından okur. Dosya yoksa, açılamıyorsa ya da `metrics.json` ile aynı eğitim koşusundan gelmiyorsa, model açılışta `metrics.json`'daki ayarlarla yeniden eğitilir ve eşik yeniden seçilir. Bu durumda kayıtlı test sonuçları bu modele ait olmadığı için uygulamada gösterilmez. Model seçimini baştan çalıştırıp her iki dosyayı yeniden üretmek için (yaklaşık 2 dakika):
 
 ```bash
 python model.py
@@ -59,18 +59,21 @@ Kayıtlı pickle dosyaları yalnızca aynı scikit-learn sürümüyle güvenilir
 
 ### Son model
 
+**Görev tanımı.** Veri setindeki her satır bitmiş bir ziyaretin özetidir: süreler, sayfa sayıları ve oranlar ancak ziyaret bittikten sonra kesinleşir. Bu yüzden proje **biten bir ziyaretin satın almayla bitip bitmediğini sınıflandırır**. Ziyaret sürerken yapılan bir tahmin değildir; bunun için her tıklamayı ayrı tutan, zaman sıralı bir veri gerekir.
+
 Defterlerdeki deneylerden çıkan dersler `model.py` içinde tek bir akışta toplandı. Ana model yine **Random Forest**:
 
-1. **Adil karşılaştırma.** Lojistik regresyon (C: 0,01–10), Random Forest ve XGBoost (ağaç sayısı 25/50/100/200, derinlik 3/5/8/12) aynı 12 özellik, aynı ön işleme ve aynı 5 katla GridSearchCV ile denendi. Sınıf ağırlığı kullanılmadı, ölçü ROC-AUC oldu. XGBoost ile Random Forest arasındaki fark yaklaşık 0,001 olduğu için Random Forest korundu.
-2. **Ağaç sayısı sabit, derinlik ayarlı.** Random Forest'ta ağaç sayısını 25'ten 200'e çıkarmak ROC-AUC'yi yalnızca yaklaşık 0,01 artırdı. Bu yüzden ağaç sayısı **100**'de sabit tutuldu, yalnızca derinlik arandı. En iyi derinlik **12** (önceki model 8 kullanıyordu).
-3. **Kalibrasyon.** Model isotonic kalibrasyonla sarıldı. Önceki modelin test ortalaması %41,5 iken gerçek satın alma oranı %15,6 idi. Yeni modelin ortalaması %15,8.
-4. **Karar eşiği.** Eşik, geliştirme verisindeki çapraz doğrulama tahminlerinde F1'i en yüksek yapan değer olarak %10–%90 arasında seçildi: **%20**.
-5. **Tek final testi.** Ayrılan 2.441 test ziyareti yalnızca son değerlendirmede kullanıldı.
+1. **Karşılaştırma.** Lojistik regresyon (C: 0,01–10), Random Forest ve XGBoost (ağaç sayısı 25/50/100/200, derinlik 3/5/8/12, XGBoost öğrenme hızı 0,1 sabit) aynı 12 özellik, aynı ön işleme ve aynı 5 katla GridSearchCV ile denendi. Ölçü ROC-AUC. Karşılaştırma yalnızca bu denenen ayarlar içinde geçerlidir; diğer parametreler varsayılan değerlerinde kaldı.
+2. **Random Forest seçimi.** XGBoost aramada en yüksek skoru aldı (0,7771), en iyi Random Forest 0,7758 idi. Fark çok küçük olduğu ve Random Forest'ın anlatımı daha kolay olduğu için Random Forest korundu. Bu, ölçümden çok pratik bir tercihtir.
+3. **Ağaç sayısı sabit, derinlik ayarlı.** Ağaç sayısını 25'ten 200'e çıkarmak ROC-AUC'yi yalnızca yaklaşık 0,01 artırdı. Bu yüzden ağaç sayısı **100**'de sabit tutuldu, yalnızca derinlik arandı: derinlik 3 → 0,7509, 5 → 0,7645, 8 → 0,7739, **12 → 0,7744**. Kullanılan ayarın (100 ağaç, derinlik 12) kendi CV ROC-AUC'si **0,7744**.
+4. **Kalibrasyon.** Sınıf ağırlığı kaldırıldı ve model isotonic kalibrasyonla sarıldı (`CalibratedClassifierCV`, 5 kat; uygulamada 5 kalibre ormanın ortalaması kullanılır). Testte ortalama tahmin %15,8, gerçek oran %15,6, Brier skoru 0,114. Tahmin gruplarına göre gerçek oranlar `docs/kalibrasyon-son-model.png` grafiğinde: örneğin %10–20 denen 693 ziyaretin %14,7'si, %20–30 denen 445 ziyaretin %26,5'i satın aldı. %60'ın üzerinde 10'dan az ziyaret olduğu için bu bölge güvenilir değildir.
+5. **Karar eşiği.** Eşik, geliştirme verisindeki kalibre çapraz doğrulama tahminlerinde F1'i en yüksek yapan değer olarak %10–%90 arasında (%5 adımlarla) seçildi: **%20**. F1, kaçırılan alıcı ile yanlış alarmı eşit önemde sayar; gerçek bir işte bu oran maliyete göre değiştirilmelidir.
 
-| Model (5 katlı CV ROC-AUC) | En iyi ayar | PageValues hariç | PageValues dahil |
+| Model (5 katlı CV ROC-AUC, kalibrasyonsuz) | Ayar | PageValues hariç | PageValues dahil |
 | --- | --- | --- | --- |
 | XGBoost | 100 ağaç, derinlik 5 | 0,7771 | 0,9325 (50 ağaç) |
-| **Random Forest** | 200 ağaç, derinlik 12 | **0,7758** | 0,9286 |
+| Random Forest (aramanın en iyisi) | 200 ağaç, derinlik 12 | 0,7758 | 0,9286 |
+| **Random Forest (kullanılan)** | **100 ağaç, derinlik 12** | **0,7744** | 0,9266 |
 | Lojistik regresyon | C = 0,1 | 0,7487 | 0,9138 |
 
 **Test sonuçları (2.441 ziyaret, 382 alıcı):**
@@ -78,12 +81,19 @@ Defterlerdeki deneylerden çıkan dersler `model.py` içinde tek bir akışta to
 | Model | ROC-AUC | F1 | Precision | Recall | Yakalanan | Yanlış alarm |
 | --- | --- | --- | --- | --- | --- | --- |
 | Önceki demo (RF 150 ağaç, derinlik 8, sınıf ağırlıklı, eşik %50) | 0,7777 | 0,4109 | 0,2807 | 0,7670 | 293 | 751 |
-| **Son model (RF 100 ağaç, derinlik 12, kalibre, eşik %20)** | **0,7822** | **0,4343** | **0,3243** | 0,6571 | 251 | **523** |
+| **Son model (RF 100 ağaç, derinlik 12, kalibre, eşik %20)** | 0,7822 | 0,4343 | 0,3243 | 0,6571 | 251 | 523 |
 | Ek sonuç: PageValues dahil (eşik %35) | 0,9326 | 0,6908 | 0,6595 | 0,7251 | 277 | 143 |
 
-Son model önceki demoya göre 228 daha az yanlış alarm veriyor, karşılığında 42 alıcıyı daha kaçırıyor. Model ve ayar değişikliklerinin farkı (en fazla yaklaşık 0,03 ROC-AUC) PageValues'un yarattığı farkın (yaklaşık 0,15) çok altında, yani başarıyı büyük ölçüde veri belirliyor. PageValues ödeme ve sepet sayfalarının değerini de içerebildiği için ana modelde kullanılmıyor, yalnızca ek sonuç olarak raporlanıyor.
+**Nasıl okunmalı?**
 
-Aşağıdaki bölümler bu son modele götüren önceki deneylerdir.
+- **Bu bir takas, net bir iyileşme değil.** ROC-AUC farkı (0,778 → 0,782) 382 alıcılık bir testte gürültü düzeyindedir; iki model alıcıları neredeyse aynı iyilikte sıralar. Değişen, çalışma noktasıdır: son model 228 daha az yanlış alarm verir, karşılığında 42 alıcıyı daha kaçırır. F1'in yükselmesi de eşiğin F1'e göre seçilmesinden gelir. Hangisinin daha iyi olduğu, bir alıcıyı kaçırmanın bir yanlış alarma göre ne kadar pahalı olduğuna bağlıdır.
+- **Accuracy neden kullanılmıyor?** Son modelin accuracy'si %73,2'dir. Herkese "almaz" diyen model ise %84,4 alır ama hiçbir alıcıyı bulmaz.
+- **Test verisi tamamen bağımsız değil.** Aynı 2.441 ziyaret daha önce 02 ve 07 numaralı defterlerde ve kalibrasyon, eşik, özellik önemi, hata analizi gibi incelemelerde kullanıldı. Bu incelemeler sınıf ağırlığını kaldırma ve kalibrasyon ekleme kararlarını etkiledi. Kodda model, derinlik ve eşik seçimi test verisini kullanmaz, ancak test sonuçları daha önce incelenmiş bir test kümesine aittir. Gerçekten bağımsız bir ölçüm için yeni ziyaret verisi gerekir.
+- **PageValues.** Ana modelde kullanılmıyor. Değer, aynı ziyaretin satın alma işleminden etkilenmiş olabilir; bu **güçlü bir sızıntı riskidir**, ancak veri setinde nasıl hesaplandığı belgelenmediği için kanıtlanamaz. Dahil sürüm yalnızca duyarlılık analizi olarak raporlanır. Model ve ayar seçiminin ROC-AUC'ye etkisi (en iyi aile skorları arasında yaklaşık 0,03), PageValues'un etkisinin (yaklaşık 0,15) çok altındadır.
+
+`models/metrics.json` tüm sayıları, derinlik aramasını ve kalibrasyon gruplarını içerir. Grafiği yeniden üretmek için `python model.py` ardından `python kalibrasyon_grafigi.py` çalıştır.
+
+Aşağıdaki bölümler bu son modele götüren önceki deneylerdir ve **önceki modellerle** yapılmıştır.
 
 
 ### Veri ve değerlendirme yöntemi

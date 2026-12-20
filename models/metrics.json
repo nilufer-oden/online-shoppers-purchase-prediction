@@ -1,5 +1,6 @@
 {
   "ana_model": {
+    "run_id": "20261220182518-769697",
     "model": "Random Forest",
     "params": {
       "n_estimators": 100,
@@ -20,7 +21,106 @@
       "TrafficType"
     ],
     "threshold": 0.2,
-    "cv_f1_at_threshold": 0.42038485937830405,
+    "cv_roc_auc": 0.7743567511751973,
+    "depth_search": {
+      "3": 0.7509473649973527,
+      "5": 0.7644825523536601,
+      "8": 0.7738826034092846,
+      "12": 0.7743567511751973
+    },
+    "development_f1_at_selected_threshold": 0.42038485937830405,
+    "development_calibration_bins": [
+      {
+        "aralik": [
+          0.0,
+          0.1
+        ],
+        "n": 3938,
+        "ortalama_tahmin": 0.03695937323434047,
+        "gercek_oran": 0.038598273235144746
+      },
+      {
+        "aralik": [
+          0.1,
+          0.2
+        ],
+        "n": 2623,
+        "ortalama_tahmin": 0.14794099736966004,
+        "gercek_oran": 0.14487228364468166
+      },
+      {
+        "aralik": [
+          0.2,
+          0.3
+        ],
+        "n": 1901,
+        "ortalama_tahmin": 0.24455019285262622,
+        "gercek_oran": 0.25092056812204105
+      },
+      {
+        "aralik": [
+          0.3,
+          0.4
+        ],
+        "n": 796,
+        "ortalama_tahmin": 0.343018407876337,
+        "gercek_oran": 0.3241206030150754
+      },
+      {
+        "aralik": [
+          0.4,
+          0.5
+        ],
+        "n": 342,
+        "ortalama_tahmin": 0.4430960182316347,
+        "gercek_oran": 0.49707602339181284
+      },
+      {
+        "aralik": [
+          0.5,
+          0.6
+        ],
+        "n": 119,
+        "ortalama_tahmin": 0.5431120293733427,
+        "gercek_oran": 0.5630252100840336
+      },
+      {
+        "aralik": [
+          0.6,
+          0.7
+        ],
+        "n": 36,
+        "ortalama_tahmin": 0.6390363098784556,
+        "gercek_oran": 0.5555555555555556
+      },
+      {
+        "aralik": [
+          0.7,
+          0.8
+        ],
+        "n": 8,
+        "ortalama_tahmin": 0.737135216525965,
+        "gercek_oran": 0.25
+      },
+      {
+        "aralik": [
+          0.8,
+          0.9
+        ],
+        "n": 1,
+        "ortalama_tahmin": 0.8561904761904762,
+        "gercek_oran": 0.0
+      },
+      {
+        "aralik": [
+          0.9,
+          1.0
+        ],
+        "n": 0,
+        "ortalama_tahmin": null,
+        "gercek_oran": null
+      }
+    ],
     "test": {
       "roc_auc": 0.7822362047351812,
       "f1": 0.4342560553633218,
@@ -33,7 +133,102 @@
       "false_alarms": 523,
       "true_negatives": 1536,
       "mean_score": 0.1584669553665271,
-      "actual_rate": 0.15649324047521507
+      "actual_rate": 0.15649324047521507,
+      "brier": 0.11412763131562842,
+      "log_loss": 0.36556484639705045,
+      "baseline_accuracy_all_negative": 0.8435067595247849,
+      "calibration_bins": [
+        {
+          "aralik": [
+            0.0,
+            0.1
+          ],
+          "n": 974,
+          "ortalama_tahmin": 0.036600175420413855,
+          "gercek_oran": 0.029774127310061602
+        },
+        {
+          "aralik": [
+            0.1,
+            0.2
+          ],
+          "n": 693,
+          "ortalama_tahmin": 0.1477389598635857,
+          "gercek_oran": 0.1471861471861472
+        },
+        {
+          "aralik": [
+            0.2,
+            0.3
+          ],
+          "n": 445,
+          "ortalama_tahmin": 0.24572719299644874,
+          "gercek_oran": 0.2651685393258427
+        },
+        {
+          "aralik": [
+            0.3,
+            0.4
+          ],
+          "n": 160,
+          "ortalama_tahmin": 0.33754810509633015,
+          "gercek_oran": 0.3125
+        },
+        {
+          "aralik": [
+            0.4,
+            0.5
+          ],
+          "n": 89,
+          "ortalama_tahmin": 0.4519304905082296,
+          "gercek_oran": 0.5168539325842697
+        },
+        {
+          "aralik": [
+            0.5,
+            0.6
+          ],
+          "n": 71,
+          "ortalama_tahmin": 0.552475946232141,
+          "gercek_oran": 0.4507042253521127
+        },
+        {
+          "aralik": [
+            0.6,
+            0.7
+          ],
+          "n": 7,
+          "ortalama_tahmin": 0.6399492400821895,
+          "gercek_oran": 0.7142857142857143
+        },
+        {
+          "aralik": [
+            0.7,
+            0.8
+          ],
+          "n": 2,
+          "ortalama_tahmin": 0.7513098938111935,
+          "gercek_oran": 0.0
+        },
+        {
+          "aralik": [
+            0.8,
+            0.9
+          ],
+          "n": 0,
+          "ortalama_tahmin": null,
+          "gercek_oran": null
+        },
+        {
+          "aralik": [
+            0.9,
+            1.0
+          ],
+          "n": 0,
+          "ortalama_tahmin": null,
+          "gercek_oran": null
+        }
+      ]
     },
     "comparison": [
       {
@@ -62,6 +257,7 @@
     ]
   },
   "page_values_dahil": {
+    "run_id": "20261220182633-b9fd39",
     "model": "Random Forest",
     "params": {
       "n_estimators": 100,
@@ -83,7 +279,106 @@
       "PageValues"
     ],
     "threshold": 0.35,
-    "cv_f1_at_threshold": 0.681746779767515,
+    "cv_roc_auc": 0.9265955458186044,
+    "depth_search": {
+      "3": 0.9018752410000612,
+      "5": 0.9144362680318701,
+      "8": 0.9223176365048996,
+      "12": 0.9265955458186044
+    },
+    "development_f1_at_selected_threshold": 0.681746779767515,
+    "development_calibration_bins": [
+      {
+        "aralik": [
+          0.0,
+          0.1
+        ],
+        "n": 6704,
+        "ortalama_tahmin": 0.02298877582118299,
+        "gercek_oran": 0.022523866348448687
+      },
+      {
+        "aralik": [
+          0.1,
+          0.2
+        ],
+        "n": 781,
+        "ortalama_tahmin": 0.1422239825913497,
+        "gercek_oran": 0.16389244558258642
+      },
+      {
+        "aralik": [
+          0.2,
+          0.3
+        ],
+        "n": 433,
+        "ortalama_tahmin": 0.246651508144394,
+        "gercek_oran": 0.22863741339491916
+      },
+      {
+        "aralik": [
+          0.3,
+          0.4
+        ],
+        "n": 340,
+        "ortalama_tahmin": 0.3451785178429903,
+        "gercek_oran": 0.3588235294117647
+      },
+      {
+        "aralik": [
+          0.4,
+          0.5
+        ],
+        "n": 309,
+        "ortalama_tahmin": 0.4500124670979409,
+        "gercek_oran": 0.4336569579288026
+      },
+      {
+        "aralik": [
+          0.5,
+          0.6
+        ],
+        "n": 292,
+        "ortalama_tahmin": 0.5529191876809145,
+        "gercek_oran": 0.5513698630136986
+      },
+      {
+        "aralik": [
+          0.6,
+          0.7
+        ],
+        "n": 219,
+        "ortalama_tahmin": 0.6460125271556725,
+        "gercek_oran": 0.6666666666666666
+      },
+      {
+        "aralik": [
+          0.7,
+          0.8
+        ],
+        "n": 224,
+        "ortalama_tahmin": 0.7528082399884781,
+        "gercek_oran": 0.7410714285714286
+      },
+      {
+        "aralik": [
+          0.8,
+          0.9
+        ],
+        "n": 200,
+        "ortalama_tahmin": 0.849322670521394,
+        "gercek_oran": 0.855
+      },
+      {
+        "aralik": [
+          0.9,
+          1.0
+        ],
+        "n": 262,
+        "ortalama_tahmin": 0.9576125665393503,
+        "gercek_oran": 0.9465648854961832
+      }
+    ],
     "test": {
       "roc_auc": 0.9325951193712192,
       "f1": 0.6907730673316709,
@@ -96,7 +391,102 @@
       "false_alarms": 143,
       "true_negatives": 1916,
       "mean_score": 0.15993492007287496,
-      "actual_rate": 0.15649324047521507
+      "actual_rate": 0.15649324047521507,
+      "brier": 0.06939992986786604,
+      "log_loss": 0.2267206517862719,
+      "baseline_accuracy_all_negative": 0.8435067595247849,
+      "calibration_bins": [
+        {
+          "aralik": [
+            0.0,
+            0.1
+          ],
+          "n": 1664,
+          "ortalama_tahmin": 0.023845595614641654,
+          "gercek_oran": 0.019230769230769232
+        },
+        {
+          "aralik": [
+            0.1,
+            0.2
+          ],
+          "n": 202,
+          "ortalama_tahmin": 0.1438026798411218,
+          "gercek_oran": 0.15841584158415842
+        },
+        {
+          "aralik": [
+            0.2,
+            0.3
+          ],
+          "n": 118,
+          "ortalama_tahmin": 0.23980662052549565,
+          "gercek_oran": 0.288135593220339
+        },
+        {
+          "aralik": [
+            0.3,
+            0.4
+          ],
+          "n": 74,
+          "ortalama_tahmin": 0.3491398434885487,
+          "gercek_oran": 0.28378378378378377
+        },
+        {
+          "aralik": [
+            0.4,
+            0.5
+          ],
+          "n": 74,
+          "ortalama_tahmin": 0.4507547607339267,
+          "gercek_oran": 0.4864864864864865
+        },
+        {
+          "aralik": [
+            0.5,
+            0.6
+          ],
+          "n": 57,
+          "ortalama_tahmin": 0.5498816600852765,
+          "gercek_oran": 0.543859649122807
+        },
+        {
+          "aralik": [
+            0.6,
+            0.7
+          ],
+          "n": 56,
+          "ortalama_tahmin": 0.6493398549194437,
+          "gercek_oran": 0.6071428571428571
+        },
+        {
+          "aralik": [
+            0.7,
+            0.8
+          ],
+          "n": 68,
+          "ortalama_tahmin": 0.7495381378255602,
+          "gercek_oran": 0.7647058823529411
+        },
+        {
+          "aralik": [
+            0.8,
+            0.9
+          ],
+          "n": 63,
+          "ortalama_tahmin": 0.8446458439933724,
+          "gercek_oran": 0.7777777777777778
+        },
+        {
+          "aralik": [
+            0.9,
+            1.0
+          ],
+          "n": 65,
+          "ortalama_tahmin": 0.9584150382873174,
+          "gercek_oran": 0.9384615384615385
+        }
+      ]
     },
     "comparison": [
       {
